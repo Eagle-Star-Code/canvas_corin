@@ -1,0 +1,456 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:service/app_config.dart';
+import 'package:service/data_model/OrderHistory.dart';
+import 'package:blue_thermal_printer/blue_thermal_printer.dart';
+import 'package:intl/intl.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:service/services/database_helper.dart';
+
+class OrderDetailPage extends StatefulWidget {
+  final OrderHistory order;
+
+  const OrderDetailPage({super.key, required this.order});
+
+  @override
+  State<OrderDetailPage> createState() => _OrderDetailPageState();
+}
+
+class _OrderDetailPageState extends State<OrderDetailPage> {
+  final BlueThermalPrinter bluetooth = BlueThermalPrinter.instance;
+  List<BluetoothDevice> _devices = [];
+  BluetoothDevice? _selectedDevice;
+  Map<String, dynamic>? _orderDetail;
+  bool _loading = true;
+  String? _error;
+  @override
+  void initState() {
+    super.initState();
+    _checkPermissions().then((_) {
+      _initBluetooth();
+      initializeDateFormatting('id_ID', null);
+      _fetchOrderDetail();
+    });
+  }
+
+  Future<void> _checkPermissions() async {
+    // Android 12+ butuh izin runtime
+    await [
+      Permission.bluetoothScan,
+      Permission.bluetoothConnect,
+      Permission.locationWhenInUse,
+    ].request();
+  }
+
+  Future<void> _initBluetooth() async {
+    List<BluetoothDevice> devices = [];
+    try {
+      devices = await bluetooth.getBondedDevices();
+      debugPrint("=== Devices Found ===");
+      for (var d in devices) {
+        debugPrint("Device: ${d.name} - ${d.address}");
+      }
+      debugPrint("====================");
+    } catch (e) {
+      debugPrint("Error getBondedDevices: $e");
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _devices = devices;
+      if (_devices.isNotEmpty) _selectedDevice = _devices.first;
+    });
+  }
+
+  Future<void> _fetchOrderDetail() async {
+    setState(() => _loading = true);
+
+    final result = await DatabaseHelper().getOrderDetail(widget.order.nobukti);
+
+    if (!mounted) return;
+
+    if (result['success']) {
+      setState(() {
+        _orderDetail = result['data'];
+        _loading = false;
+      });
+    } else {
+      setState(() {
+        _error = result['message'];
+        _loading = false;
+      });
+    }
+  }
+
+  Future<String> _loadImageToFile() async {
+    final bytes = await rootBundle.load('assets/images/maxxipanjanglogo.png');
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/maxxipanjanglogo.png');
+    await file.writeAsBytes(bytes.buffer.asUint8List());
+    return file.path;
+  }
+
+  Future<void> _printOrder() async {
+    if (_selectedDevice == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Tidak ada printer terhubung")),
+      );
+      return;
+    }
+
+    try {
+      bool? isConnected = await bluetooth.isConnected;
+      if (isConnected != true) {
+        await bluetooth.connect(_selectedDevice!);
+        await Future.delayed(const Duration(seconds: 1));
+      }
+
+      isConnected = await bluetooth.isConnected;
+      if (isConnected != true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Gagal konek ke printer")),
+        );
+        return;
+      }
+
+      final order = _orderDetail!;
+      final now = DateFormat("yyyy-MM-dd HH:mm:ss").format(DateTime.now());
+      final formatter = NumberFormat("#,###", "id_ID");
+      final double total = (order['total'] ?? 0).toDouble();
+      final double ongkos = (order['ongkos'] ?? 0).toDouble();
+      final double totalAkhir = total + ongkos;
+
+      // === HEADER ===
+      final logoPath = await _loadImageToFile();
+
+      await bluetooth.printImage(logoPath);
+      bluetooth.printCustom("PT. Corin Mulia Gemilang - Maxxi", 0, 1);
+      bluetooth.printCustom("Sales : ${order['salesman']}", 0, 1);
+      bluetooth.printCustom(
+        DateFormat("yyyy-MM-dd HH:mm:ss").format(
+          DateTime.tryParse(order['tanggal'].toString()) ?? DateTime.now(),
+        ),
+        0,
+        1,
+      );
+      bluetooth.printNewLine();
+      bluetooth.printCustom("Pelanggan : ${order['customer']}", 0, 0);
+      bluetooth.printCustom("Tujuan : ", 0, 0);
+      bluetooth.printCustom("No. Mesin : ${order['nomesin']}", 0, 0);
+      bluetooth.printCustom("No. Seri : ${order['noseri']}", 0, 0);
+      bluetooth.printCustom("KM Mesin : ${order['kmmesin']}", 0, 0);
+      bluetooth.printCustom(
+          "Jam Kerja Mesin : ${order['jamkerjamesin']}", 0, 0);
+      bluetooth.printCustom("No Garansi : ${order['nogaransi']}", 0, 0);
+      bluetooth.printNewLine();
+
+      // === DETAIL ITEM ===
+      bluetooth.printCustom("------------------------------------------", 0, 1);
+      for (var item in order['detail']) {
+        bluetooth.printCustom("${item['stockname']}", 0, 0);
+        bluetooth.printCustom(
+          "${item['qty']} ${item['unit']} x Rp ${formatter.format(item['harga'])}  Rp ${formatter.format(item['total'])}",
+          0,
+          0,
+        );
+        bluetooth.printCustom(
+          "Disc: -Rp ${formatter.format(item['disctotal'])}",
+          0,
+          0,
+        );
+        bluetooth.printNewLine();
+      }
+      bluetooth.printCustom("------------------------------------------", 0, 1);
+
+      // === TOTAL SECTION ===
+      bluetooth.printCustom("Ongkir : Rp ${formatter.format(ongkos)}", 0, 2);
+      bluetooth.printCustom(
+          "Subtotal : Rp ${formatter.format(order['subtotal'])}", 0, 2);
+      bluetooth.printCustom(
+          "Total Disc : -Rp ${formatter.format(order['disctotal'])}", 0, 2);
+      bluetooth.printCustom("Total : Rp ${formatter.format(totalAkhir)}", 0, 2);
+      bluetooth.printNewLine();
+
+      // === PEMBAYARAN ===
+      bluetooth.printCustom("CASH : Rp ${formatter.format(totalAkhir)}", 0, 2);
+      bluetooth.printCustom("KEMBALIAN : Rp 0", 0, 2);
+      bluetooth.printNewLine();
+
+      // === FOOTER ===
+      bluetooth.printCustom("User Cetak : ${order['salesman']}", 0, 0);
+      bluetooth.printCustom("Apk Ver : S.6.0.3-p", 0, 0);
+      bluetooth.printCustom(now, 0, 0);
+      bluetooth.printNewLine();
+      bluetooth.printCustom("** TERIMA KASIH **", 0, 1);
+      bluetooth.printNewLine();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Print selesai")),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error: $e")),
+      );
+    } finally {
+      try {
+        await bluetooth.disconnect();
+      } catch (_) {}
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final formatter = NumberFormat("#,###", "id_ID");
+
+    final totaldev = (_orderDetail?['total'] ?? 0).toDouble();
+    final ongkos = (_orderDetail?['ongkos'] ?? 0).toDouble();
+
+    final total = totaldev + ongkos;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Detail Pesanan"),
+        centerTitle: true,
+        backgroundColor: Colors.white,
+        elevation: 1,
+        iconTheme: const IconThemeData(color: Colors.blueGrey),
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(child: Text(_error!))
+              : _orderDetail == null
+                  ? const Center(child: Text("Data tidak ditemukan"))
+                  : Column(
+                      children: [
+                        Expanded(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(16),
+                            child: Card(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              elevation: 3,
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    // --- HEADER ---
+                                    Center(
+                                      child: Column(
+                                        children: [
+                                          SizedBox(
+                                            height:
+                                                40, // kira-kira setara fontSize 18–20
+                                            child: Image.asset(
+                                              "assets/images/logoprintbw.png",
+                                              fit: BoxFit.contain,
+                                            ),
+                                          ),
+                                          const Text(
+                                            "PT. Corin Mulia Gemilang - Maxxi",
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                          Text(
+                                              "Sales : ${_orderDetail!['salesman']}"),
+                                          Text(
+                                            DateFormat("yyyy-MM-dd HH:mm:ss")
+                                                .format(DateTime.tryParse(
+                                                        _orderDetail!['tanggal']
+                                                            .toString()) ??
+                                                    DateTime.now()),
+                                          ),
+                                          const SizedBox(height: 14),
+                                          Align(
+                                              alignment: Alignment.centerLeft,
+                                              child: Text(
+                                                  "Pelanggan : ${_orderDetail!['customer']}")),
+                                          Align(
+                                              alignment: Alignment.centerLeft,
+                                              child: const Text("Tujuan : ")),
+                                          Align(
+                                              alignment: Alignment.centerLeft,
+                                              child: Text(
+                                                  "No. Mesin : ${_orderDetail!['nomesin']}")),
+                                          Align(
+                                              alignment: Alignment.centerLeft,
+                                              child: Text(
+                                                  "No. Seri : ${_orderDetail!['noseri']}")),
+                                          Align(
+                                              alignment: Alignment.centerLeft,
+                                              child: Text(
+                                                  "KM Mesin :${_orderDetail!['kmmesin']}")),
+                                          Align(
+                                              alignment: Alignment.centerLeft,
+                                              child: Text(
+                                                  "Jam Kerja Mesin : ${_orderDetail!['jamkerjamesin']}")),
+                                          Align(
+                                              alignment: Alignment.centerLeft,
+                                              child: Text(
+                                                  "No Garansi : ${_orderDetail!['nogaransi']}")),
+                                        ],
+                                      ),
+                                    ),
+                                    const Divider(),
+
+                                    // --- DETAIL ITEM ---
+                                    ...List.generate(
+                                      _orderDetail!['detail'].length,
+                                      (i) {
+                                        final item = _orderDetail!['detail'][i];
+                                        return Padding(
+                                          padding:
+                                              const EdgeInsets.only(bottom: 8),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                item['stockname'],
+                                                style: const TextStyle(
+                                                    fontWeight:
+                                                        FontWeight.w600),
+                                              ),
+                                              Text(
+                                                  "${item['qty']} ${item['unit']} x Rp ${formatter.format(item['harga'])} Rp ${formatter.format(item['total'])}"),
+                                              Text(
+                                                "Disc: -Rp ${formatter.format(item['disctotal'])}",
+                                              )
+                                            ],
+                                          ),
+                                        );
+                                      },
+                                    ),
+
+                                    const Divider(),
+                                    Align(
+                                        alignment: Alignment.centerRight,
+                                        child: Text(
+                                            "Ongkir : Rp ${formatter.format(_orderDetail!['ongkos'])}")),
+                                    Align(
+                                        alignment: Alignment.centerRight,
+                                        child: Text(
+                                            "Subtotal : Rp ${formatter.format(_orderDetail!['subtotal'])}")),
+                                    Align(
+                                        alignment: Alignment.centerRight,
+                                        child: Text(
+                                            "Total Disc : -Rp ${formatter.format(_orderDetail!['disctotal'])}")),
+                                    Align(
+                                        alignment: Alignment.centerRight,
+                                        child: Text(
+                                          "Total : Rp ${formatter.format(total)}",
+                                        )),
+                                    const SizedBox(height: 12),
+                                    Align(
+                                        alignment: Alignment.centerRight,
+                                        child: Text(
+                                            "CASH : Rp ${formatter.format(total)}")),
+                                    const Align(
+                                        alignment: Alignment.centerRight,
+                                        child: Text("KEMBALIAN : Rp 0")),
+                                    const Divider(),
+                                    Text(
+                                        "User Cetak : ${_orderDetail!['salesman']}"),
+                                    const Text("Apk Ver : S.6.0.3-p"),
+                                    const SizedBox(height: 18),
+                                    Align(
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                          DateFormat("yyyy-MM-dd HH:mm:ss")
+                                              .format(DateTime.now())),
+                                    ),
+                                    const SizedBox(height: 24),
+                                    const Center(
+                                        child: Text("** TERIMA KASIH **",
+                                            style: TextStyle(
+                                                fontWeight: FontWeight.bold))),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          height: 16,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text("Pilih Printer",
+                                  style:
+                                      TextStyle(fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: DropdownButton<BluetoothDevice>(
+                                      isExpanded: true,
+                                      value: _selectedDevice,
+                                      hint:
+                                          const Text("Pilih printer Bluetooth"),
+                                      items: _devices.map((device) {
+                                        return DropdownMenuItem(
+                                          value: device,
+                                          child: Text(
+                                              "${device.name} (${device.address})"),
+                                        );
+                                      }).toList(),
+                                      onChanged: (BluetoothDevice? device) {
+                                        setState(() {
+                                          _selectedDevice = device;
+                                        });
+                                      },
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.refresh),
+                                    onPressed: _initBluetooth,
+                                    tooltip: "Refresh daftar printer",
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        // --- PRINT BUTTON ---
+                        SafeArea(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                onPressed: _printOrder,
+                                icon: const Icon(Icons.print,
+                                    color: Colors.white),
+                                label: const Text("Print Nota",
+                                    style: TextStyle(color: Colors.white)),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor:
+                                      const Color.fromARGB(255, 199, 35, 49),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 14),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                      ],
+                    ),
+    );
+  }
+}

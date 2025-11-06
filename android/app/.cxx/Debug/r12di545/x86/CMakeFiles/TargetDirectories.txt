@@ -1,0 +1,2 @@
+C:/Users/HP/Downloads/sales visicom/android/app/.cxx/Debug/r12di545/x86/CMakeFiles/edit_cache.dir
+C:/Users/HP/Downloads/sales visicom/android/app/.cxx/Debug/r12di545/x86/CMakeFiles/rebuild_cache.dir

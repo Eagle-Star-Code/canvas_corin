@@ -1,0 +1,2 @@
+E:/android/sales visicom/sales visicom/android/app/.cxx/Debug/v6f2243d/x86_64/CMakeFiles/edit_cache.dir
+E:/android/sales visicom/sales visicom/android/app/.cxx/Debug/v6f2243d/x86_64/CMakeFiles/rebuild_cache.dir

@@ -1,0 +1,2 @@
+E:/android/visicom yang dipakai/sales visicom/android/app/.cxx/RelWithDebInfo/1gdg2m6i/armeabi-v7a/CMakeFiles/edit_cache.dir
+E:/android/visicom yang dipakai/sales visicom/android/app/.cxx/RelWithDebInfo/1gdg2m6i/armeabi-v7a/CMakeFiles/rebuild_cache.dir

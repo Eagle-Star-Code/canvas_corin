@@ -1,0 +1,2 @@
+E:/android/WEB VIEW/sales visicom/android/app/.cxx/RelWithDebInfo/7563u598/arm64-v8a/CMakeFiles/edit_cache.dir
+E:/android/WEB VIEW/sales visicom/android/app/.cxx/RelWithDebInfo/7563u598/arm64-v8a/CMakeFiles/rebuild_cache.dir

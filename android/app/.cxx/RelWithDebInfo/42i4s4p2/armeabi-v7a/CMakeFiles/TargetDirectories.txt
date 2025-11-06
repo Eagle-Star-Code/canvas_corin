@@ -1,0 +1,2 @@
+C:/Users/HP/Downloads/sales visicom/android/app/.cxx/RelWithDebInfo/42i4s4p2/armeabi-v7a/CMakeFiles/edit_cache.dir
+C:/Users/HP/Downloads/sales visicom/android/app/.cxx/RelWithDebInfo/42i4s4p2/armeabi-v7a/CMakeFiles/rebuild_cache.dir

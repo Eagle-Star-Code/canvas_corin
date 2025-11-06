@@ -1,0 +1,20 @@
+{
+  "buildFiles": [
+    "C:\\Users\\NUC\\Downloads\\flutter\\packages\\flutter_tools\\gradle\\src\\main\\groovy\\CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "C:\\Users\\NUC\\AppData\\Local\\Android\\sdk\\cmake\\3.22.1\\bin\\ninja.exe",
+      "-C",
+      "E:\\android\\WEB VIEW\\sales visicom keterangan dan tanpa 50 meter + jarak\\sales visicom\\android\\app\\.cxx\\Debug\\1apg1021\\armeabi-v7a",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "C:\\Users\\NUC\\AppData\\Local\\Android\\sdk\\cmake\\3.22.1\\bin\\ninja.exe",
+    "-C",
+    "E:\\android\\WEB VIEW\\sales visicom keterangan dan tanpa 50 meter + jarak\\sales visicom\\android\\app\\.cxx\\Debug\\1apg1021\\armeabi-v7a",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {}
+}

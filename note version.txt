@@ -1,0 +1,4 @@
+// info version:
+// v1.3 -> versi paling lama (telkomsel error)
+// v1.33 -> versi ngga error telkomsel tapi error kunjungan dan absensi (sharepreference nyantol)
+// v1.4 -> versi ada schedule + efisiensi (ukuran aplikasi kecil) + location maps

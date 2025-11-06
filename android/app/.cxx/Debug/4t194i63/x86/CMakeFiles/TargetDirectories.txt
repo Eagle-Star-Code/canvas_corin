@@ -1,0 +1,2 @@
+E:/android/visicom yang dipakai/sales visicom/android/app/.cxx/Debug/4t194i63/x86/CMakeFiles/edit_cache.dir
+E:/android/visicom yang dipakai/sales visicom/android/app/.cxx/Debug/4t194i63/x86/CMakeFiles/rebuild_cache.dir
