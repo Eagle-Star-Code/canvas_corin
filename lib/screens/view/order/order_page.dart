@@ -187,11 +187,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
       // Hapus data kalau sukses
       if (success) {
-        showProgressDialog(context, "Mengambil data stok", 0, 1);
-        DatabaseHelper.instance.fetchAndStoreStocks();
-        DatabaseHelper.instance.checkSavedStocks();
-        _loadStocks();
-        Navigator.pop(context);
         setState(() {
           _selectedCustomer = null;
           _selectedStock = null;
@@ -214,6 +209,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
           _penerima = null;
           _keterangan = null;
         });
+        showProgressDialog(context, "Mengambil data stok", 0, 1);
+        DatabaseHelper.instance.fetchAndStoreStocks();
+        DatabaseHelper.instance.checkSavedStocks();
+        Navigator.pop(context);
+        _loadStocks();
       }
     } catch (e) {
       if (mounted) {
@@ -581,16 +581,17 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                             setState(() => _noSeri = val),
                                       ),
                                       _buildInputField(
-                                        width: inputWidth,
-                                        label: "JK. Mesin",
-                                        onChanged: (val) => setState(
-                                            () => _jamKerjaMesin = val),
-                                      ),
+                                          width: inputWidth,
+                                          label: "JK. Mesin",
+                                          onChanged: (val) => setState(
+                                              () => _jamKerjaMesin = val),
+                                          isNumber: true),
                                       _buildInputField(
                                         width: inputWidth,
                                         label: "KM Mesin",
                                         onChanged: (val) =>
                                             setState(() => _kmMesin = val),
+                                        isNumber: true,
                                       ),
                                       _buildInputField(
                                         width: isWide
@@ -1548,13 +1549,13 @@ class _OrderFormPageState extends State<OrderFormPage> {
     ]));
   }
 
-  Widget _buildInputField({
-    required String label,
-    String? initialValue,
-    required Function(String) onChanged,
-    double? width,
-    int maxLines = 1,
-  }) {
+  Widget _buildInputField(
+      {required String label,
+      String? initialValue,
+      required Function(String) onChanged,
+      double? width,
+      int maxLines = 1,
+      bool isNumber = false}) {
     final field = TextFormField(
       initialValue: initialValue,
       maxLines: maxLines,
@@ -1567,6 +1568,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
         ),
       ),
       onChanged: onChanged,
+      keyboardType: isNumber ? TextInputType.number : null,
     );
 
     if (width != null) {
