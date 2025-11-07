@@ -45,6 +45,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
   String? _noSeri;
   String? _jamKerjaMesin;
   String? _kmMesin;
+  String? _penerima;
+  String? _kontrak;
   String? _keterangan;
   double? _latitude;
   double? _longitude;
@@ -150,6 +152,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
       "noseri": _noSeri ?? "",
       "jamkerjamesin": _jamKerjaMesin ?? "",
       "kmmesin": _kmMesin ?? "",
+      "penerima": _penerima ?? "",
+      "kontrak": _kontrak ?? "",
       "keterangan": _keterangan ?? "",
       "garansi": isGaransi,
       "nogaransi": _keteranganGaransi ?? "",
@@ -199,6 +203,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
           _noSeri = null;
           _jamKerjaMesin = null;
           _kmMesin = null;
+          _kontrak = null;
+          _penerima = null;
           _keterangan = null;
         });
       }
@@ -502,6 +508,18 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                     spacing: 20,
                                     runSpacing: 16,
                                     children: [
+                                      _buildInputField(
+                                        width: inputWidth,
+                                        label: "Penerima",
+                                        onChanged: (val) =>
+                                            setState(() => _penerima = val),
+                                      ),
+                                      _buildInputField(
+                                        width: inputWidth,
+                                        label: "No. Kontrak",
+                                        onChanged: (val) =>
+                                            setState(() => _kontrak = val),
+                                      ),
                                       Row(
                                         children: [
                                           Checkbox(
@@ -522,7 +540,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                       _buildInputField(
                                         width: inputWidth,
                                         label: "Model",
-                                        onChanged: (val) => setState(() {}),
+                                        initialValue:
+                                            _selectedCustomer?.typeUnit ?? "",
+                                        onChanged: (val) => setState(() {
+                                          _selectedCustomer = _selectedCustomer!
+                                              .copyWith(typeUnit: val);
+                                        }),
                                       ),
                                       _buildInputField(
                                         width: inputWidth,
@@ -701,9 +724,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                     children: [
                                       Expanded(
                                         child: TextFormField(
-                                          controller: discountController,
+                                          controller: discountPercentController,
                                           decoration: const InputDecoration(
-                                              labelText: "Discount (Rp)"),
+                                              labelText: "Discount (%)"),
                                           keyboardType: TextInputType.number,
                                           onChanged: (_) =>
                                               setDialogState(() {}),
@@ -712,9 +735,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                       const SizedBox(width: 12),
                                       Expanded(
                                         child: TextFormField(
-                                          controller: discountPercentController,
+                                          controller: discountController,
                                           decoration: const InputDecoration(
-                                              labelText: "Discount (%)"),
+                                              labelText: "Discount (Rp)"),
                                           keyboardType: TextInputType.number,
                                           onChanged: (_) =>
                                               setDialogState(() {}),
@@ -939,11 +962,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                             child:
                                                                 TextFormField(
                                                               controller:
-                                                                  discountController,
+                                                                  discountPercentController,
                                                               decoration:
                                                                   const InputDecoration(
                                                                       labelText:
-                                                                          "Discount (Rp)"),
+                                                                          "Discount (%)"),
                                                               keyboardType:
                                                                   TextInputType
                                                                       .number,
@@ -958,11 +981,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                             child:
                                                                 TextFormField(
                                                               controller:
-                                                                  discountPercentController,
+                                                                  discountController,
                                                               decoration:
                                                                   const InputDecoration(
                                                                       labelText:
-                                                                          "Discount (%)"),
+                                                                          "Discount (Rp)"),
                                                               keyboardType:
                                                                   TextInputType
                                                                       .number,
@@ -1235,11 +1258,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                         Expanded(
                                                           child: TextFormField(
                                                             controller:
-                                                                discountController,
+                                                                discountPercentController,
                                                             decoration:
                                                                 const InputDecoration(
                                                                     labelText:
-                                                                        "Discount (Rp)"),
+                                                                        "Discount (%)"),
                                                             keyboardType:
                                                                 TextInputType
                                                                     .number,
@@ -1253,11 +1276,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                         Expanded(
                                                           child: TextFormField(
                                                             controller:
-                                                                discountPercentController,
+                                                                discountController,
                                                             decoration:
                                                                 const InputDecoration(
                                                                     labelText:
-                                                                        "Discount (%)"),
+                                                                        "Discount (Rp)"),
                                                             keyboardType:
                                                                 TextInputType
                                                                     .number,

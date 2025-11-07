@@ -140,6 +140,8 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       );
       bluetooth.printNewLine();
       bluetooth.printCustom("Pelanggan : ${order['customer']}", 0, 0);
+      bluetooth.printCustom("Penerima : ${order['penerima']}", 0, 0);
+      bluetooth.printCustom("No. Kontrak : ${order['kontrak']}", 0, 0);
       bluetooth.printCustom("Tujuan : ", 0, 0);
       bluetooth.printCustom("No. Mesin : ${order['nomesin']}", 0, 0);
       bluetooth.printCustom("No. Seri : ${order['noseri']}", 0, 0);
@@ -273,6 +275,14 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                                               alignment: Alignment.centerLeft,
                                               child: Text(
                                                   "Pelanggan : ${_orderDetail!['customer']}")),
+                                          Align(
+                                              alignment: Alignment.centerLeft,
+                                              child: Text(
+                                                  "Penerima : ${_orderDetail!['penerima']}")),
+                                          Align(
+                                              alignment: Alignment.centerLeft,
+                                              child: Text(
+                                                  "No. Kontrak : ${_orderDetail!['kontrak']}")),
                                           Align(
                                               alignment: Alignment.centerLeft,
                                               child: const Text("Tujuan : ")),
