@@ -31,7 +31,7 @@ class AuthHelper {
     is_logged_in.save();
     access_token.$ = "";
     access_token.save();
-    user_id.$ = 0;
+    user_id.$ = "";
     user_id.save();
     user_name.$ = "";
     user_name.save();

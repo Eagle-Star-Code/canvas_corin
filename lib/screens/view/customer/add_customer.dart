@@ -17,7 +17,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
   final _formKey = GlobalKey<FormState>();
   final Map<String, TextEditingController> _controllers = {
     'nik': TextEditingController(),
-    'custname': TextEditingController(),
+    'nama': TextEditingController(),
     'telepon': TextEditingController(),
     'telepon2': TextEditingController(),
     'nohp': TextEditingController(),
@@ -84,7 +84,12 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
 
     data['provinsi'] = _selectedProvince?.name ?? '';
     data['kota'] = _selectedCity?.name ?? '';
+    data['nama'] = data['custname'] ?? '';
+    final kodeBaru = generateCustomerCode();
+    data['kode'] = kodeBaru;
 
+    print("Kode Pelanggan Baru: $kodeBaru"); // debugging
+    print("Kode Pelanggan Baru: $data"); // debugging
     final result = await DatabaseHelper.addCustomer(data);
 
     setState(() => _isSubmitting = false);
@@ -107,9 +112,20 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
 
   Future<void> _loadSalesCode() async {
     final prefs = await SharedPreferences.getInstance();
+    final savedCode = prefs.getString('salescode');
+    print("Salescode dari SharedPreferences: $savedCode");
     setState(() {
-      _salesCode = prefs.getString('salescode') ?? '';
+      _salesCode = savedCode ?? '';
     });
+  }
+
+  String generateCustomerCode() {
+    final now = DateTime.now();
+    final formatted =
+        "${now.year.toString().substring(2)}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}"
+        "${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}${now.second.toString().padLeft(2, '0')}";
+
+    return "${_salesCode ?? 'UNKNOWN'}-$formatted";
   }
 
   void _showError(String message) {
@@ -144,8 +160,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
         ),
         validator: (value) {
           if ((value == null || value.isEmpty) &&
-              ['nik', 'custname', 'telepon', 'alamat', 'kecamatan']
-                  .contains(key)) {
+              ['telepon', 'alamat', 'kecamatan'].contains(key)) {
             return 'Wajib diisi';
           }
           return null;
@@ -307,6 +322,19 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 36),
+                  // if (_salesCode != null && _salesCode!.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Text(
+                      "Kode: ${generateCustomerCode()}",
+                      textAlign: TextAlign.left,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w400,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
                   Form(
                       key: _formKey,
                       child: isLandscape && screenWidth > 700
@@ -318,7 +346,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                                     children: [
                                       _buildTextField('nik',
                                           label: 'NIK (Optional)'),
-                                      _buildTextField('custname',
+                                      _buildTextField('nama',
                                           label: 'Nama Customer'),
                                       _buildTextField('telepon',
                                           label: 'Telepon'),
@@ -359,8 +387,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 _buildTextField('nik', label: 'NIK (Optional)'),
-                                _buildTextField('custname',
-                                    label: 'Nama Customer'),
+                                _buildTextField('nama', label: 'Nama Customer'),
                                 _buildTextField('telepon', label: 'Telepon'),
                                 _buildTextField('telepon2',
                                     label: 'Telepon 2 (Optional)'),
