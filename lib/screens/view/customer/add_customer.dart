@@ -326,12 +326,12 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
                     child: Text(
-                      "Kode Pelanggan: ${generateCustomerCode()}",
-                      textAlign: TextAlign.center,
+                      "Kode: ${generateCustomerCode()}",
+                      textAlign: TextAlign.left,
                       style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.blueGrey,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w400,
+                        color: Colors.black,
                       ),
                     ),
                   ),
