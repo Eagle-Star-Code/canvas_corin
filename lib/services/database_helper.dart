@@ -57,7 +57,7 @@ class DatabaseHelper {
 
     await db.execute('''
   CREATE TABLE IF NOT EXISTS stocks (
-    kode TEXT PRIMARY KEY,
+    kode TEXT,
     nama TEXT NOT NULL,
     unitjual TEXT,
     unit1 TEXT,
@@ -82,7 +82,8 @@ class DatabaseHelper {
     custcode TEXT,
     bonus INTEGER,
     salesman TEXT,
-    seqtime INTEGER
+    seqtime INTEGER,
+    PRIMARY KEY (kode, no_canvaser, nourut_canvaser)
   )
 ''');
 
@@ -176,6 +177,7 @@ class DatabaseHelper {
     if (response.statusCode == 200) {
       final body = json.decode(response.body);
       if (body['result'] == true && body['data'] is List) {
+        clearStocksTable();
         final db = await database;
         final Batch batch = db.batch();
         for (var item in body['data']) {

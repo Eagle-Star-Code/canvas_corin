@@ -2,6 +2,8 @@ import 'dart:ffi';
 
 import 'package:dropdown_search/dropdown_search.dart';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
+import 'package:get/utils.dart';
 import 'package:provider/provider.dart';
 import 'package:service/data_model/customer.dart';
 import 'package:service/data_model/customer_model.dart';
@@ -185,6 +187,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
       // Hapus data kalau sukses
       if (success) {
+        showProgressDialog(context, "Mengambil data stok", 0, 1);
+        DatabaseHelper.instance.fetchAndStoreStocks();
+        DatabaseHelper.instance.checkSavedStocks();
+        _loadStocks();
+        Navigator.pop(context);
         setState(() {
           _selectedCustomer = null;
           _selectedStock = null;
@@ -633,10 +640,13 @@ class _OrderFormPageState extends State<OrderFormPage> {
                 popupProps: PopupProps.dialog(
                   showSearchBox: true,
                   itemBuilder: (context, Stock stock, bool isSelected) {
+                    String canvas = stock.noCanvaser != ""
+                        ? "\r\n${stock.noCanvaser} • No. ${stock.nourutCanvaser}"
+                        : "";
                     return ListTile(
-                      title: Text(stock.nama ?? ''),
+                      title: Text(stock.nama),
                       subtitle: Text(
-                          "Kode: ${stock.kode} • Harga: ${formatRupiah(stock.harga)}"),
+                          "Kode: ${stock.kode} • Harga: ${formatRupiah(stock.harga)} $canvas"),
                       trailing: isSelected
                           ? const Icon(Icons.check_circle, color: Colors.green)
                           : null,
@@ -654,14 +664,26 @@ class _OrderFormPageState extends State<OrderFormPage> {
                 onChanged: (Stock? value) {
                   if (value == null) return;
 
+                  var added = orderItems.firstWhereOrNull((r) =>
+                      (r["stockcode"] ?? "") == value.kode &&
+                      (r["nokanvas"] ?? "") == value.noCanvaser &&
+                      (r["nourutkanvas"] ?? 0) == value.nourutCanvaser);
+                  if (added != null) {
+                    String canvas = value.noCanvaser == ""
+                        ? ""
+                        : "\r\n${value.noCanvaser} • No. ${value.nourutCanvaser}";
+                    Fluttertoast.showToast(
+                        msg:
+                            "${value.kode} - ${value.nama}$canvas\r\ntelah terdaftar",
+                        timeInSecForIosWeb: 5);
+                    return;
+                  }
                   // Isi default
                   _selectedStock = value;
-                  stockcodeController.text = value.kode ?? '';
+                  stockcodeController.text = value.kode;
                   priceController.text =
-                      (value.harga != null && value.harga! > 0)
-                          ? value.harga!.toStringAsFixed(0)
-                          : "0";
-                  unitController.text = value.unitjual ?? '';
+                      (value.harga > 0) ? value.harga.toStringAsFixed(0) : "0";
+                  unitController.text = value.unitjual;
                   qtyController.text = "1";
                   discountController.text = "0";
                   discountPercentController.text = "0";
@@ -685,7 +707,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
                           double subtotal = (qty * harga) -
                               discNom -
                               ((qty * harga * discPct) / 100);
-
                           return AlertDialog(
                             title: const Text("Detail Barang"),
                             content: SingleChildScrollView(
@@ -694,6 +715,14 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                 children: [
                                   Text("Kode Sediaan: ${value.kode}"),
                                   Text("Nama Sediaan: ${value.nama}"),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    value.noCanvaser == ""
+                                        ? "[Service]"
+                                        : "${value.noCanvaser} • No. ${value.nourutCanvaser}",
+                                    style:
+                                        TextStyle(fontWeight: FontWeight.bold),
+                                  ),
                                   const SizedBox(height: 8),
                                   Row(
                                     children: [
@@ -708,7 +737,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                         ),
                                       ),
                                       const SizedBox(width: 12),
-                                      const Text("Sisa Qty: 0"),
+                                      Text("Sisa Qty: ${value.qty}"),
                                     ],
                                   ),
                                   const SizedBox(height: 8),
@@ -770,22 +799,32 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                 style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.green),
                                 onPressed: () {
-                                  // Gunakan setState milik halaman utama
-                                  setState(() {
-                                    orderItems.add({
-                                      "stockcode": value.kode,
-                                      "nama": value.nama,
-                                      "qty": qty,
-                                      "harga": harga,
-                                      "disc1": discPct,
-                                      "discnom": discNom,
-                                      "bonus": isBonus ? 1 : 0,
-                                      "subtotal": subtotal,
-                                      "unit": value.unitjual ?? '',
-                                      "nourutkanvas": orderItems.length + 1,
+                                  if (qty > value.qty && !value.service) {
+                                    Fluttertoast.showToast(
+                                        msg: "Tidak boleh melebihi Sisa Qty",
+                                        timeInSecForIosWeb: 5);
+                                  } else {
+                                    // Gunakan setState milik halaman utama
+                                    setState(() {
+                                      orderItems.add({
+                                        "stockcode": value.kode,
+                                        "nama": value.nama,
+                                        "qty": qty,
+                                        "harga": harga,
+                                        "disc1": discPct,
+                                        "discnom": discNom,
+                                        "bonus": isBonus ? 1 : 0,
+                                        "subtotal": subtotal,
+                                        "unit": value.unitjual,
+                                        "nourut": orderItems.length + 1,
+                                        "nourutkanvas": value.nourutCanvaser,
+                                        "nokanvas": value.noCanvaser,
+                                        "qty_max": value.qty,
+                                        "service": value.service
+                                      });
                                     });
-                                  });
-                                  Navigator.pop(ctx);
+                                    Navigator.pop(ctx);
+                                  }
                                 },
                                 icon: const Icon(
                                   Icons.check,
@@ -862,7 +901,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                             DataCell(Text("${index + 1}")),
                             DataCell(Text(item["stockcode"] ?? "")),
                             DataCell(Text(item["nama"] ?? "")),
-                            DataCell(Text("$qty ${item["unit"] ?? ""}")),
+                            DataCell(Text("$qty x ${item["unit"] ?? ""}")),
                             DataCell(Text("Rp ${harga.toStringAsFixed(0)}")),
                             DataCell(Text("Rp ${discNom.toStringAsFixed(0)}")),
                             DataCell(Text("${discPct.toStringAsFixed(0)}%")),
@@ -926,19 +965,40 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                       Text(
                                                           "Nama Sediaan: ${item["nama"] ?? ""}"),
                                                       const SizedBox(height: 8),
-                                                      TextFormField(
-                                                        controller:
-                                                            qtyController,
-                                                        decoration:
-                                                            const InputDecoration(
-                                                                labelText:
-                                                                    "Qty"),
-                                                        keyboardType:
-                                                            TextInputType
-                                                                .number,
-                                                        onChanged: (_) =>
-                                                            setDialogState(
-                                                                () {}),
+                                                      Text(
+                                                        item["nokanvas"] == ""
+                                                            ? "[Service]"
+                                                            : "${item["nokanvas"] ?? ""} • No. ${item["nourutkanvas"] ?? "0"}",
+                                                        style: TextStyle(
+                                                            fontWeight:
+                                                                FontWeight
+                                                                    .bold),
+                                                      ),
+                                                      const SizedBox(height: 8),
+                                                      Row(
+                                                        children: [
+                                                          Expanded(
+                                                            child:
+                                                                TextFormField(
+                                                              controller:
+                                                                  qtyController,
+                                                              decoration:
+                                                                  const InputDecoration(
+                                                                      labelText:
+                                                                          "Qty"),
+                                                              keyboardType:
+                                                                  TextInputType
+                                                                      .number,
+                                                              onChanged: (_) =>
+                                                                  setDialogState(
+                                                                      () {}),
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                              width: 12),
+                                                          Text(
+                                                              "Sisa Qty: ${item["qty_max"]}"),
+                                                        ],
                                                       ),
                                                       const SizedBox(height: 8),
                                                       TextFormField(
@@ -1028,15 +1088,25 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                             backgroundColor:
                                                                 Colors.green),
                                                     onPressed: () {
-                                                      Navigator.pop(ctx, {
-                                                        "qty": q,
-                                                        "harga": h,
-                                                        "discnom": dNom,
-                                                        "disc1": dPct,
-                                                        "bonus":
-                                                            isBonusEdit ? 1 : 0,
-                                                        "subtotal": sub,
-                                                      });
+                                                      if (q > item["qty_max"] &&
+                                                          !item["service"]) {
+                                                        Fluttertoast.showToast(
+                                                            msg:
+                                                                "Tidak boleh melebihi Sisa Qty",
+                                                            timeInSecForIosWeb:
+                                                                5);
+                                                      } else {
+                                                        Navigator.pop(ctx, {
+                                                          "qty": q,
+                                                          "harga": h,
+                                                          "discnom": dNom,
+                                                          "disc1": dPct,
+                                                          "bonus": isBonusEdit
+                                                              ? 1
+                                                              : 0,
+                                                          "subtotal": sub,
+                                                        });
+                                                      }
                                                     },
                                                     icon: const Icon(
                                                         Icons.check,
@@ -1155,9 +1225,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                     spacing: 10,
                                     runSpacing: 2,
                                     children: [
-                                      Text("Qty: $qty ${item["unit"] ?? ""}"),
                                       Text(
-                                          "Harga: ${isBonus ? "Rp.0" : formatRupiah(harga)}"),
+                                          "Qty: $qty ${item["unit"] ?? ""} x Harga: ${isBonus ? "Rp.0" : formatRupiah(harga)}"),
                                       Text(
                                           "Disc: ${formatRupiah(discNom)} + ${discPct.toStringAsFixed(0)}%"),
                                     ],
@@ -1229,15 +1298,38 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                     Text(
                                                         "Nama Sediaan: ${item["nama"] ?? ""}"),
                                                     const SizedBox(height: 8),
-                                                    TextFormField(
-                                                      controller: qtyController,
-                                                      decoration:
-                                                          const InputDecoration(
-                                                              labelText: "Qty"),
-                                                      keyboardType:
-                                                          TextInputType.number,
-                                                      onChanged: (_) =>
-                                                          setDialogState(() {}),
+                                                    Text(
+                                                      item["nokanvas"] == ""
+                                                          ? "[Service]"
+                                                          : "${item["nokanvas"] ?? ""} • No. ${item["nourutkanvas"] ?? "0"}",
+                                                      style: TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.bold),
+                                                    ),
+                                                    const SizedBox(height: 8),
+                                                    Row(
+                                                      children: [
+                                                        Expanded(
+                                                          child: TextFormField(
+                                                            controller:
+                                                                qtyController,
+                                                            decoration:
+                                                                const InputDecoration(
+                                                                    labelText:
+                                                                        "Qty"),
+                                                            keyboardType:
+                                                                TextInputType
+                                                                    .number,
+                                                            onChanged: (_) =>
+                                                                setDialogState(
+                                                                    () {}),
+                                                          ),
+                                                        ),
+                                                        const SizedBox(
+                                                            width: 12),
+                                                        Text(
+                                                            "Sisa Qty: ${item["qty_max"]}"),
+                                                      ],
                                                     ),
                                                     const SizedBox(height: 8),
                                                     TextFormField(
@@ -1307,7 +1399,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                     ),
                                                     const SizedBox(height: 8),
                                                     Text(
-                                                      "S. Total Sediaan : Rp ${isBonus ? "0" : sub.toStringAsFixed(0)}",
+                                                      "S. Total Sediaan : Rp ${isBonus ? "0" : formatRupiah(sub)}",
                                                       style: const TextStyle(
                                                           fontWeight:
                                                               FontWeight.bold),
@@ -1322,15 +1414,24 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                           backgroundColor:
                                                               Colors.green),
                                                   onPressed: () {
-                                                    Navigator.pop(ctx, {
-                                                      "qty": q,
-                                                      "harga": h,
-                                                      "discnom": dNom,
-                                                      "disc1": dPct,
-                                                      "bonus":
-                                                          isBonusEdit ? 1 : 0,
-                                                      "subtotal": sub,
-                                                    });
+                                                    if (q > item["qty_max"] &&
+                                                        !item["service"]) {
+                                                      Fluttertoast.showToast(
+                                                          msg:
+                                                              "Tidak boleh melebihi Sisa Qty",
+                                                          timeInSecForIosWeb:
+                                                              5);
+                                                    } else {
+                                                      Navigator.pop(ctx, {
+                                                        "qty": q,
+                                                        "harga": h,
+                                                        "discnom": dNom,
+                                                        "disc1": dPct,
+                                                        "bonus":
+                                                            isBonusEdit ? 1 : 0,
+                                                        "subtotal": sub,
+                                                      });
+                                                    }
                                                   },
                                                   icon: const Icon(Icons.check,
                                                       color: Colors.white),
@@ -1407,7 +1508,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                           style: TextStyle(
                               fontWeight: FontWeight.bold, fontSize: 16)),
                       Text(
-                        "${formatRupiah(orderItems.fold<double>(0, (sum, item) {
+                        formatRupiah(orderItems.fold<double>(0, (sum, item) {
                           final qty = (item["qty"] ?? 0).toDouble();
                           final harga = (item["harga"] ?? 0).toDouble();
                           final discNom = (item["discnom"] ?? 0).toDouble();
@@ -1416,7 +1517,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                               discNom -
                               ((qty * harga * discPct) / 100);
                           return sum + subtotal;
-                        }))}",
+                        })),
                         style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 18,
