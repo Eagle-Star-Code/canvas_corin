@@ -412,7 +412,7 @@ class DatabaseHelper {
 
         final customer = Customer(
           kode: data['kode'] ?? '',
-          nama: data['custname']!,
+          nama: data['nama']!,
           telepon: data['telepon'] ?? '',
           kota: data['kota']!,
           provinsi: data['provinsi']!,

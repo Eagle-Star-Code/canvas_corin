@@ -17,7 +17,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
   final _formKey = GlobalKey<FormState>();
   final Map<String, TextEditingController> _controllers = {
     'nik': TextEditingController(),
-    'custname': TextEditingController(),
+    'nama': TextEditingController(),
     'telepon': TextEditingController(),
     'telepon2': TextEditingController(),
     'nohp': TextEditingController(),
@@ -84,12 +84,12 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
 
     data['provinsi'] = _selectedProvince?.name ?? '';
     data['kota'] = _selectedCity?.name ?? '';
-
+    data['nama'] = data['custname'] ?? '';
     final kodeBaru = generateCustomerCode();
     data['kode'] = kodeBaru;
 
     print("Kode Pelanggan Baru: $kodeBaru"); // debugging
-
+    print("Kode Pelanggan Baru: $data"); // debugging
     final result = await DatabaseHelper.addCustomer(data);
 
     setState(() => _isSubmitting = false);
@@ -160,8 +160,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
         ),
         validator: (value) {
           if ((value == null || value.isEmpty) &&
-              ['nik', 'custname', 'telepon', 'alamat', 'kecamatan']
-                  .contains(key)) {
+              ['telepon', 'alamat', 'kecamatan'].contains(key)) {
             return 'Wajib diisi';
           }
           return null;
@@ -347,7 +346,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                                     children: [
                                       _buildTextField('nik',
                                           label: 'NIK (Optional)'),
-                                      _buildTextField('custname',
+                                      _buildTextField('nama',
                                           label: 'Nama Customer'),
                                       _buildTextField('telepon',
                                           label: 'Telepon'),
@@ -388,8 +387,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 _buildTextField('nik', label: 'NIK (Optional)'),
-                                _buildTextField('custname',
-                                    label: 'Nama Customer'),
+                                _buildTextField('nama', label: 'Nama Customer'),
                                 _buildTextField('telepon', label: 'Telepon'),
                                 _buildTextField('telepon2',
                                     label: 'Telepon 2 (Optional)'),
