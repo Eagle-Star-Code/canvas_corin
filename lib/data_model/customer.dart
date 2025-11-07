@@ -11,19 +11,24 @@ class Customer {
   final String alamatGudang;
   final String nik;
   final int number;
+  final String type_unit;
+  final String rangka;
+  final String mesin;
 
-  Customer({
-    required this.kode,
-    required this.nama,
-    required this.telepon,
-    required this.kota,
-    required this.provinsi,
-    required this.kecamatan,
-    required this.alamat,
-    required this.alamatGudang,
-    required this.nik,
-    required this.number,
-  });
+  Customer(
+      {required this.kode,
+      required this.nama,
+      required this.telepon,
+      required this.kota,
+      required this.provinsi,
+      required this.kecamatan,
+      required this.alamat,
+      required this.alamatGudang,
+      required this.nik,
+      required this.number,
+      required this.type_unit,
+      required this.mesin,
+      required this.rangka});
 
   factory Customer.fromJson(Map<String, dynamic> json) {
     return Customer(
@@ -37,6 +42,9 @@ class Customer {
       alamatGudang: (json['alamatgudang'] ?? '').toString().trim(),
       nik: (json['nik'] ?? '').toString().trim(),
       number: int.tryParse(json['number']?.toString() ?? '0') ?? 0,
+      type_unit: (json['type_unit'] ?? '').toString().trim(),
+      rangka: (json['rangka'] ?? '').toString().trim(),
+      mesin: (json['mesin'] ?? '').toString().trim(),
     );
   }
 
@@ -52,6 +60,9 @@ class Customer {
       'alamatgudang': alamatGudang,
       'nik': nik,
       'number': number,
+      'type_unit': type_unit,
+      'rangka': rangka,
+      'mesin': mesin,
     };
   }
 
@@ -67,6 +78,9 @@ class Customer {
       alamatGudang: (map['alamatgudang'] ?? '').toString(),
       nik: (map['nik'] ?? '').toString(),
       number: int.tryParse(map['number']?.toString() ?? '0') ?? 0,
+      type_unit: (map['type_unit'] ?? '').toString(),
+      rangka: (map['rangka'] ?? '').toString(),
+      mesin: (map['mesin'] ?? '').toString(),
     );
   }
 

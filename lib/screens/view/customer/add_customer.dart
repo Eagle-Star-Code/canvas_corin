@@ -4,6 +4,7 @@ import 'package:service/screens/view/home_page.dart';
 import 'package:service/services/database_helper.dart';
 import 'package:service/data_model/province.dart';
 import 'package:service/data_model/city.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AddCustomerPage extends StatefulWidget {
   const AddCustomerPage({super.key});
@@ -35,6 +36,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
   List<Province> _provinces = [];
   List<City> _allCities = [];
   List<City> _filteredCities = [];
+  String? _salesCode;
 
   bool _isSubmitting = false;
 
@@ -42,6 +44,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
   void initState() {
     super.initState();
     _loadProvinceCity();
+    _loadSalesCode();
   }
 
   Future<void> _loadProvinceCity() async {
@@ -102,6 +105,13 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
     }
   }
 
+  Future<void> _loadSalesCode() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _salesCode = prefs.getString('salescode') ?? '';
+    });
+  }
+
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -109,14 +119,14 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
     );
   }
 
-  Widget _buildTextField(String key, {bool multiline = false}) {
+  Widget _buildTextField(String key, {String? label, bool multiline = false}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: TextFormField(
         controller: _controllers[key],
         maxLines: multiline ? null : 1,
         decoration: InputDecoration(
-          labelText: key.toLowerCase(),
+          labelText: label ?? key, // ← kalau ada label custom, pakai itu
           labelStyle:
               const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
           filled: true,
@@ -130,14 +140,6 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: Color(0xFFFB0202), width: 1.8),
-          ),
-          errorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xffAE0001), width: 1.5),
-          ),
-          focusedErrorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xffAE0001), width: 2),
           ),
         ),
         validator: (value) {
@@ -198,7 +200,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
               focusNode: focusNode,
               enabled: _selectedProvince != null,
               decoration: InputDecoration(
-                labelText: 'cari kota',
+                labelText: 'Cari kota',
                 filled: true,
                 fillColor: Colors.white,
                 contentPadding:
@@ -267,7 +269,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
       body: SafeArea(
         child: Stack(
           children: [
-            // 🔹 Watermark di tengah layar
+            // Watermark di tengah layar
             Positioned.fill(
               child: Center(
                 child: Opacity(
@@ -288,7 +290,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
               ),
             ),
 
-            // 🔹 Konten utama
+            // Konten utama
             SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -306,62 +308,82 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                   ),
                   const SizedBox(height: 36),
                   Form(
-                    key: _formKey,
-                    child: isLandscape && screenWidth > 700
-                        ? Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  children: [
-                                    _buildTextField('nik'),
-                                    _buildTextField('custname'),
-                                    _buildTextField('telepon'),
-                                    _buildTextField('telepon2'),
-                                    _buildTextField('nohp'),
-                                    _buildTextField('type_unit'),
-                                    _buildTextField('rangka'),
-                                  ],
+                      key: _formKey,
+                      child: isLandscape && screenWidth > 700
+                          ? Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    children: [
+                                      _buildTextField('nik',
+                                          label: 'NIK (Optional)'),
+                                      _buildTextField('custname',
+                                          label: 'Nama Customer'),
+                                      _buildTextField('telepon',
+                                          label: 'Telepon'),
+                                      _buildTextField('telepon2',
+                                          label: 'Telepon 2 (Optional)'),
+                                      _buildTextField('nohp',
+                                          label: 'No. HP (Optional)'),
+                                      _buildTextField('type_unit',
+                                          label: 'Tipe Unit (Optional)'),
+                                      _buildTextField('rangka',
+                                          label: 'Rangka (Optional)'),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 24),
-                              Expanded(
-                                child: Column(
-                                  children: [
-                                    _buildProvinceCityDropdown(),
-                                    _buildTextField('kecamatan'),
-                                    _buildTextField('alamat'),
-                                    _buildTextField('alamat2'),
-                                    _buildTextField('alamatgudang'),
-                                    _buildTextField('mesin'),
-                                    spacing,
-                                    _buildSubmitButton(context),
-                                  ],
+                                const SizedBox(width: 24),
+                                Expanded(
+                                  child: Column(
+                                    children: [
+                                      _buildProvinceCityDropdown(),
+                                      _buildTextField('kecamatan',
+                                          label: 'Kecamatan'),
+                                      _buildTextField('alamat',
+                                          label: 'Alamat'),
+                                      _buildTextField('alamat2',
+                                          label: 'Alamat 2 (Optional)'),
+                                      _buildTextField('alamatgudang',
+                                          label: 'Alamat Gudang (Optional)'),
+                                      _buildTextField('mesin',
+                                          label: 'Mesin (Optional)'),
+                                      spacing,
+                                      _buildSubmitButton(context),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ],
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _buildTextField('nik'),
-                              _buildTextField('custname'),
-                              _buildTextField('telepon'),
-                              _buildTextField('telepon2'),
-                              _buildTextField('nohp'),
-                              _buildProvinceCityDropdown(),
-                              _buildTextField('kecamatan'),
-                              _buildTextField('alamat'),
-                              _buildTextField('alamat2'),
-                              _buildTextField('alamatgudang'),
-                              _buildTextField('type_unit'),
-                              _buildTextField('rangka'),
-                              _buildTextField('mesin'),
-                              spacing,
-                              _buildSubmitButton(context),
-                            ],
-                          ),
-                  ),
+                              ],
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _buildTextField('nik', label: 'NIK (Optional)'),
+                                _buildTextField('custname',
+                                    label: 'Nama Customer'),
+                                _buildTextField('telepon', label: 'Telepon'),
+                                _buildTextField('telepon2',
+                                    label: 'Telepon 2 (Optional)'),
+                                _buildTextField('nohp',
+                                    label: 'No. HP (Optional)'),
+                                _buildProvinceCityDropdown(),
+                                _buildTextField('kecamatan',
+                                    label: 'Kecamatan'),
+                                _buildTextField('alamat', label: 'Alamat'),
+                                _buildTextField('alamat2',
+                                    label: 'Alamat 2 (Optional)'),
+                                _buildTextField('alamatgudang',
+                                    label: 'Alamat Gudang (Optional)'),
+                                _buildTextField('type_unit',
+                                    label: 'Tipe Unit (Optional)'),
+                                _buildTextField('rangka',
+                                    label: 'Rangka (Optional)'),
+                                _buildTextField('mesin',
+                                    label: 'Mesin (Optional)'),
+                                spacing,
+                                _buildSubmitButton(context),
+                              ],
+                            )),
                 ],
               ),
             ),

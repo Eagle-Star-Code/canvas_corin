@@ -9,6 +9,7 @@ import 'package:service/data_model/stock.dart';
 import 'package:service/providers/order_provider.dart';
 import 'package:service/services/database_helper.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:intl/intl.dart';
 
 class OrderFormPage extends StatefulWidget {
   const OrderFormPage({super.key});
@@ -47,6 +48,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
   String? _keterangan;
   double? _latitude;
   double? _longitude;
+  bool isGaransi = false;
+  String _keteranganGaransi = '';
 
   @override
   void initState() {
@@ -111,7 +114,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final stocks = await db.getStocks();
     print("Jumlah stock dari DB: ${stocks.length}");
     for (var s in stocks.take(5)) {
-      print("Stock: ${s.kode} | Nama: ${s.nama} | Harga: ${s.harga}");
+      print(
+          "Stock: ${s.kode} | Nama: ${s.nama} | Harga: ${formatRupiah(s.harga)}");
     }
     setState(() {
       _stocks = stocks;
@@ -147,8 +151,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
       "jamkerjamesin": _jamKerjaMesin ?? "",
       "kmmesin": _kmMesin ?? "",
       "keterangan": _keterangan ?? "",
-      "garansi": "0",
-      "nogaransi": "1",
+      "garansi": isGaransi,
+      "nogaransi": _keteranganGaransi ?? "",
     };
 
     try {
@@ -210,6 +214,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
     }
   }
 
+  String formatRupiah(num number) {
+    return 'Rp.${NumberFormat('#,##0', 'id_ID').format(number)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final orderProvider = Provider.of<OrderProvider>(context);
@@ -217,7 +225,37 @@ class _OrderFormPageState extends State<OrderFormPage> {
         MediaQuery.of(context).orientation == Orientation.landscape;
 
     return Scaffold(
-      body: Padding(
+        body: Stack(children: [
+      // Watermark background
+      Positioned.fill(
+        child: IgnorePointer(
+          // supaya gak ganggu scroll/tap
+          child: Center(
+            child: Opacity(
+              opacity: 0.1, // transparansi watermark
+              child: ColorFiltered(
+                colorFilter: ColorFilter.mode(
+                  Colors.white
+                      .withOpacity(0.8), // atur supaya gak ketutup putih
+                  BlendMode.modulate,
+                ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return SizedBox(
+                      width: constraints.maxWidth * 0.4, // kecilin proporsinya
+                      child: Image.asset(
+                        'assets/images/logo.png',
+                        fit: BoxFit.contain,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      Padding(
         padding: const EdgeInsets.all(16),
         child: Form(
           key: _formKey,
@@ -228,7 +266,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
-                    'Buat Baru Order',
+                    'Buat Order',
                     style: TextStyle(fontSize: 22, fontWeight: FontWeight.w500),
                   ),
                   ElevatedButton.icon(
@@ -464,6 +502,23 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                     spacing: 20,
                                     runSpacing: 16,
                                     children: [
+                                      Row(
+                                        children: [
+                                          Checkbox(
+                                            value: isGaransi,
+                                            onChanged: (val) => setState(
+                                                () => isGaransi = val ?? false),
+                                          ),
+                                          const Text("Garansi"),
+                                        ],
+                                      ),
+                                      if (isGaransi)
+                                        _buildInputField(
+                                          width: inputWidth,
+                                          label: "Keterangan Garansi",
+                                          onChanged: (val) => setState(
+                                              () => _keteranganGaransi = val),
+                                        ),
                                       _buildInputField(
                                         width: inputWidth,
                                         label: "Model",
@@ -557,8 +612,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   itemBuilder: (context, Stock stock, bool isSelected) {
                     return ListTile(
                       title: Text(stock.nama ?? ''),
-                      subtitle:
-                          Text("Kode: ${stock.kode} • Harga: ${stock.harga}"),
+                      subtitle: Text(
+                          "Kode: ${stock.kode} • Harga: ${formatRupiah(stock.harga)}"),
                       trailing: isSelected
                           ? const Icon(Icons.check_circle, color: Colors.green)
                           : null,
@@ -680,7 +735,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    "S. Total Sediaan: Rp ${isBonus ? "0" : subtotal.toStringAsFixed(0)}",
+                                    "S. Total Sediaan: ${isBonus ? "Rp.0" : formatRupiah(subtotal)}",
                                     style: const TextStyle(
                                         fontWeight: FontWeight.bold),
                                   ),
@@ -1079,14 +1134,14 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                     children: [
                                       Text("Qty: $qty ${item["unit"] ?? ""}"),
                                       Text(
-                                          "Harga: Rp ${isBonus ? "0" : harga.toStringAsFixed(0)}"),
+                                          "Harga: ${isBonus ? "Rp.0" : formatRupiah(harga)}"),
                                       Text(
-                                          "Disc: Rp ${discNom.toStringAsFixed(0)} + ${discPct.toStringAsFixed(0)}%"),
+                                          "Disc: ${formatRupiah(discNom)} + ${discPct.toStringAsFixed(0)}%"),
                                     ],
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    "Sub Total : Rp ${subtotal.toStringAsFixed(0)}",
+                                    "Sub Total : ${formatRupiah(subtotal)}",
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                       color: Color.fromARGB(255, 165, 16, 48),
@@ -1099,7 +1154,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                               children: [
                                 IconButton(
                                   icon: const Icon(Icons.edit,
-                                      color: Colors.orange),
+                                      color: Colors.grey),
                                   tooltip: "Edit",
                                   onPressed: () async {
                                     final result =
@@ -1329,7 +1384,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                           style: TextStyle(
                               fontWeight: FontWeight.bold, fontSize: 16)),
                       Text(
-                        "Rp ${orderItems.fold<double>(0, (sum, item) {
+                        "${formatRupiah(orderItems.fold<double>(0, (sum, item) {
                           final qty = (item["qty"] ?? 0).toDouble();
                           final harga = (item["harga"] ?? 0).toDouble();
                           final discNom = (item["discnom"] ?? 0).toDouble();
@@ -1338,11 +1393,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
                               discNom -
                               ((qty * harga * discPct) / 100);
                           return sum + subtotal;
-                        }).toStringAsFixed(0)}",
+                        }))}",
                         style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 18,
-                            color: Colors.red),
+                            color: Color.fromARGB(255, 165, 16, 48)),
                       ),
                     ],
                   ),
@@ -1366,7 +1421,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
           ),
         ),
       ),
-    );
+    ]));
   }
 
   Widget _buildInputField({

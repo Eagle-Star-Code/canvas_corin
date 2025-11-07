@@ -59,6 +59,7 @@ class User {
     this.phone,
     this.is_salesman,
     this.emailVerified,
+    this.salescode,
   });
 
   int? id;
@@ -68,6 +69,7 @@ class User {
   String? avatar;
   String? avatar_original;
   String? phone;
+  String? salescode;
   bool? is_salesman;
   bool? emailVerified;
 
@@ -81,6 +83,7 @@ class User {
         phone: json["phone"],
         is_salesman: json["is_salesman"],
         emailVerified: json["email_verified"],
+        salescode: json["salescode"],
       );
 
   Map<String, dynamic> toJson() => {
@@ -93,5 +96,6 @@ class User {
         "phone": phone,
         "is_salesman": is_salesman,
         "email_verified": emailVerified,
+        "salescode": salescode
       };
 }

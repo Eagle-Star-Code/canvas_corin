@@ -126,6 +126,7 @@ class _LoginState extends State<Login> {
       await prefs.setString('email', loginResponse.user!.email ?? "");
       await prefs.setString('user_name', userName);
       await prefs.setBool('is_logged_in', true);
+      await prefs.setString('salescode', loginResponse.user!.salescode ?? "");
     } else {
       await prefs.setString('email', ""); // fallback kosong
       print("Peringatan: User null pada response login.");

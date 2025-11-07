@@ -421,6 +421,9 @@ class DatabaseHelper {
           alamatGudang: data['alamatgudang'] ?? '',
           nik: data['nik'] ?? '',
           number: lastNumber + 1,
+          type_unit: data['type_unit'] ?? '',
+          rangka: data['rangka'] ?? '',
+          mesin: data['mesin'] ?? '',
         );
 
         await db.insertCustomer(customer);
