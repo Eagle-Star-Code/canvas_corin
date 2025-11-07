@@ -34,8 +34,8 @@ class LoginResponse {
         token_type: json["token_type"] == null ? null : json["token_type"],
         expires_at: json["expires_at"] == null
             ? null
-            : DateTime.parse(json["expires_at"]),
-        user: json["user"] == null ? null : User.fromJson(json["user"]),
+            : DateTime.tryParse(json["expires_at"].toString()),
+        user: json["data"] == null ? null : User.fromJson(json["data"]),
       );
 
   Map<String, dynamic> toJson() => {
@@ -62,7 +62,7 @@ class User {
     this.salescode,
   });
 
-  int? id;
+  String? id;
   String? type;
   String? name;
   String? email;

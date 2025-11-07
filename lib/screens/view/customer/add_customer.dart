@@ -85,6 +85,11 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
     data['provinsi'] = _selectedProvince?.name ?? '';
     data['kota'] = _selectedCity?.name ?? '';
 
+    final kodeBaru = generateCustomerCode();
+    data['kode'] = kodeBaru;
+
+    print("Kode Pelanggan Baru: $kodeBaru"); // debugging
+
     final result = await DatabaseHelper.addCustomer(data);
 
     setState(() => _isSubmitting = false);
@@ -107,9 +112,20 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
 
   Future<void> _loadSalesCode() async {
     final prefs = await SharedPreferences.getInstance();
+    final savedCode = prefs.getString('salescode');
+    print("Salescode dari SharedPreferences: $savedCode");
     setState(() {
-      _salesCode = prefs.getString('salescode') ?? '';
+      _salesCode = savedCode ?? '';
     });
+  }
+
+  String generateCustomerCode() {
+    final now = DateTime.now();
+    final formatted =
+        "${now.year.toString().substring(2)}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}"
+        "${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}${now.second.toString().padLeft(2, '0')}";
+
+    return "${_salesCode ?? 'UNKNOWN'}-$formatted";
   }
 
   void _showError(String message) {
@@ -307,6 +323,19 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 36),
+                  // if (_salesCode != null && _salesCode!.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Text(
+                      "Kode Pelanggan: ${generateCustomerCode()}",
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.blueGrey,
+                      ),
+                    ),
+                  ),
                   Form(
                       key: _formKey,
                       child: isLandscape && screenWidth > 700

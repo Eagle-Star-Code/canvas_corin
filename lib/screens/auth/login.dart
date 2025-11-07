@@ -120,13 +120,16 @@ class _LoginState extends State<Login> {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('user_token', loginResponse.access_token ?? "");
+    String salesCode = loginResponse.user?.salescode ?? "";
+    print("Salescode user saat login: $salesCode");
+    await prefs.setString('salescode', salesCode);
 
 // Cek apakah user tidak null sebelum akses properti
     if (loginResponse.user != null) {
       await prefs.setString('email', loginResponse.user!.email ?? "");
       await prefs.setString('user_name', userName);
+
       await prefs.setBool('is_logged_in', true);
-      await prefs.setString('salescode', loginResponse.user!.salescode ?? "");
     } else {
       await prefs.setString('email', ""); // fallback kosong
       print("Peringatan: User null pada response login.");

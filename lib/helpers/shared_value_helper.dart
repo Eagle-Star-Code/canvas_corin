@@ -17,8 +17,8 @@ final SharedValue<String?> access_token = SharedValue(
   key: "access_token", // disk storage key for shared_preferences
 );
 
-final SharedValue<int?> user_id = SharedValue(
-  value: 0, // initial value
+final SharedValue<String?> user_id = SharedValue(
+  value: "0", // initial value
   key: "user_id", // disk storage key for shared_preferences
 );
 

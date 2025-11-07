@@ -411,7 +411,7 @@ class DatabaseHelper {
         final lastNumber = await db.getLastCustomerNumber();
 
         final customer = Customer(
-          kode: result['kode'] ?? '',
+          kode: data['kode'] ?? '',
           nama: data['custname']!,
           telepon: data['telepon'] ?? '',
           kota: data['kota']!,
