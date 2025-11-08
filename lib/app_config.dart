@@ -34,7 +34,8 @@ class AppConfig {
   static const DOMAIN_PATH = "139.255.49.141:701"; //server 237 coba coba
 
   //do not configure these  http://139.255.49.141:701/maxxi/service
-  static const String API_ENDPATH = "maxxi/service";
+  static const String API_ENDPATH = "maxxi/live";
+  // static const String API_ENDPATH = "maxxi/service";
   static const String PROTOCOL = HTTPS ? "https://" : "http://";
   static const String RAW_BASE_URL = "${PROTOCOL}${DOMAIN_PATH}";
   static const String BASE_URL = "${RAW_BASE_URL}/${API_ENDPATH}";

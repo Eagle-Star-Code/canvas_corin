@@ -31,6 +31,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
   final latitude = 0.0;
   final longitude = 0.0;
   bool _showCustomerDetail = true; // tambahkan di state
+  bool _loading = false;
 
   final TextEditingController stockcodeController = TextEditingController();
   final TextEditingController qtyController = TextEditingController();
@@ -113,6 +114,38 @@ class _OrderFormPageState extends State<OrderFormPage> {
     });
   }
 
+  Future<void> _reloadStock() async {
+    setState(() {
+      _loading = true;
+    });
+    DatabaseHelper.instance.fetchAndStoreStocks().then((a) => DatabaseHelper
+        .instance
+        .checkSavedStocks()
+        .then((b) => _loadStocks().then((c) {
+              Fluttertoast.showToast(
+                  msg: "Data berhasil diperbarui.", timeInSecForIosWeb: 5);
+              setState(() {
+                _loading = false;
+              });
+            })));
+  }
+
+  Future<void> _reloadCustomer() async {
+    setState(() {
+      _loading = true;
+    });
+    DatabaseHelper.instance.fetchAndStoreCustomers().then((a) => DatabaseHelper
+        .instance
+        .checkSavedCustomers()
+        .then((b) => _loadCustomers().then((c) {
+              Fluttertoast.showToast(
+                  msg: "Data berhasil diperbarui.", timeInSecForIosWeb: 5);
+              setState(() {
+                _loading = false;
+              });
+            })));
+  }
+
   Future<void> _loadStocks() async {
     final db = DatabaseHelper();
     final stocks = await db.getStocks();
@@ -127,6 +160,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
   }
 
   Future<void> _submitOrder() async {
+    if (_loading) return;
     if (_selectedCustomer == null || orderItems.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -137,7 +171,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
       );
       return;
     }
-
+    setState(() {
+      _loading = true;
+    });
     final header = {
       "custcode": _selectedCustomer!.kode,
       "total": orderItems.fold<int>(
@@ -166,6 +202,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
         header: header,
         detail: orderItems,
       );
+      setState(() {
+        _loading = false;
+      });
 
       if (!mounted) return;
 
@@ -187,11 +226,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
       // Hapus data kalau sukses
       if (success) {
-        DatabaseHelper.instance.fetchAndStoreStocks().then((a) => DatabaseHelper
-            .instance
-            .checkSavedStocks()
-            .then((b) => _loadStocks().then((c) => Fluttertoast.showToast(
-                msg: "Data berhasil diperbarui.", timeInSecForIosWeb: 5))));
+        _reloadStock();
 
         setState(() {
           _selectedCustomer = null;
@@ -217,6 +252,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
         });
       }
     } catch (e) {
+      setState(() {
+        _loading = false;
+      });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -343,9 +381,15 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
               const SizedBox(height: 24),
               DropdownSearch<CustomerModel>(
+                enabled: !_loading,
                 items: _customers,
                 selectedItem: _selectedCustomer,
-                itemAsString: (CustomerModel customer) => customer.nama ?? '',
+                itemAsString: (CustomerModel customer) => customer.nama,
+                dropdownButtonProps: DropdownButtonProps(
+                  icon: Icon(Icons.refresh),
+                  onPressed: () => _reloadCustomer(),
+                  isVisible: true,
+                ),
                 filterFn: (customer, filter) {
                   return (customer.nama
                               ?.toLowerCase()
@@ -621,6 +665,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 16),
               DropdownSearch<Stock>(
+                enabled: !_loading,
+                dropdownButtonProps: DropdownButtonProps(
+                  icon: Icon(Icons.refresh),
+                  onPressed: () => _reloadStock(),
+                  isVisible: true,
+                ),
                 items: _stocks,
                 selectedItem: _selectedStock,
                 asyncItems: (String filter) async {

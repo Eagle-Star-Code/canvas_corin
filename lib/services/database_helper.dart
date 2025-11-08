@@ -235,6 +235,7 @@ class DatabaseHelper {
       final body = json.decode(response.body);
 
       if (body['result'] == true && body['data'] is List) {
+        clearCustomersTable();
         final db = await database;
         final Batch batch = db.batch();
 
@@ -334,6 +335,12 @@ class DatabaseHelper {
   Future<void> clearStocksTable() async {
     final db = await database;
     await db.delete('stocks');
+  }
+
+  //  Method Customer
+  Future<void> clearCustomersTable() async {
+    final db = await database;
+    await db.delete('customers');
   }
 
   Future<int> getLastCustomerNumber() async {

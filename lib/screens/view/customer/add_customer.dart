@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:service/data_model/customer.dart';
 import 'package:service/screens/view/home_page.dart';
 import 'package:service/services/database_helper.dart';
@@ -37,6 +38,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
   List<City> _allCities = [];
   List<City> _filteredCities = [];
   String? _salesCode;
+  bool _loading = false;
 
   bool _isSubmitting = false;
 
@@ -117,6 +119,24 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
     setState(() {
       _salesCode = savedCode ?? '';
     });
+  }
+
+  Future<void> _reloadProvinceCity() async {
+    setState(() {
+      _loading = true;
+    });
+    DatabaseHelper.instance.fetchAndStoreProvinces().then((a) => DatabaseHelper
+        .instance
+        .fetchAndStoreCities()
+        .then((b) => DatabaseHelper.instance
+            .checkSavedStocks()
+            .then((c) => _loadProvinceCity().then((d) {
+                  Fluttertoast.showToast(
+                      msg: "Data berhasil diperbarui.", timeInSecForIosWeb: 5);
+                  setState(() {
+                    _loading = false;
+                  });
+                }))));
   }
 
   String generateCustomerCode() {
