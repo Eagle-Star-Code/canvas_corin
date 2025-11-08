@@ -158,7 +158,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
       "kontrak": _kontrak ?? "",
       "keterangan": _keterangan ?? "",
       "garansi": isGaransi,
-      "nogaransi": _keteranganGaransi ?? "",
+      "nogaransi": _keteranganGaransi,
     };
 
     try {
@@ -187,6 +187,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
       // Hapus data kalau sukses
       if (success) {
+        DatabaseHelper.instance.fetchAndStoreStocks().then((a) => DatabaseHelper
+            .instance
+            .checkSavedStocks()
+            .then((b) => _loadStocks().then((c) => Fluttertoast.showToast(
+                msg: "Data berhasil diperbarui.", timeInSecForIosWeb: 5))));
+
         setState(() {
           _selectedCustomer = null;
           _selectedStock = null;
@@ -209,11 +215,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
           _penerima = null;
           _keterangan = null;
         });
-        showProgressDialog(context, "Mengambil data stok", 0, 1);
-        DatabaseHelper.instance.fetchAndStoreStocks();
-        DatabaseHelper.instance.checkSavedStocks();
-        Navigator.pop(context);
-        _loadStocks();
       }
     } catch (e) {
       if (mounted) {

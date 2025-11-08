@@ -218,7 +218,7 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
   }
 
   String formatRupiah(num number) {
-    return 'Rp.${NumberFormat('#,##0', 'id_ID').format(number)}';
+    return NumberFormat('#,##0', 'id_ID').format(number);
   }
 
   Widget _buildOrderCard(BuildContext context, OrderHistory order) {
