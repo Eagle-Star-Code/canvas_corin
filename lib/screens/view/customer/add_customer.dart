@@ -198,6 +198,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
         ),
         const SizedBox(height: 16),
         Autocomplete<City>(
+          key: ValueKey(_selectedProvince?.name ?? 'no_province'),
           displayStringForOption: (city) => city.name ?? '',
           optionsBuilder: (textEditingValue) {
             if (textEditingValue.text == '') return _filteredCities;
@@ -220,8 +221,9 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                 fillColor: Colors.white,
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             );
           },

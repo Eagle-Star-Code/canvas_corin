@@ -217,6 +217,10 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
     );
   }
 
+  String formatRupiah(num number) {
+    return 'Rp.${NumberFormat('#,##0', 'id_ID').format(number)}';
+  }
+
   Widget _buildOrderCard(BuildContext context, OrderHistory order) {
     return InkWell(
       onTap: () {
@@ -280,7 +284,8 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
               ),
               _buildInfoRow(Icons.person, "Customer: ${order.customer}"),
               _buildInfoRow(Icons.badge, "Salesman: ${order.salesman}"),
-              _buildInfoRow(Icons.monetization_on, "Total: Rp ${order.total}",
+              _buildInfoRow(Icons.monetization_on,
+                  "Total: Rp ${formatRupiah(order.total)}",
                   bold: true),
             ],
           ),
