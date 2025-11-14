@@ -95,115 +95,136 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     return file.path;
   }
 
-  Future<void> _printOrder() async {
-    if (_selectedDevice == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Tidak ada printer terhubung")),
-      );
+  Future<void> _printOrder() async {    
+  final order = _orderDetail!;
+  if (_selectedDevice == null) {
+    _showMessage("Tidak ada printer yang dipilih");
+    return;
+  }
+
+  // ==============================
+  //CEK KONEKSI AWAL
+  // ==============================
+  bool? connected = await bluetooth.isConnected;
+
+  if (connected != true) {
+    _showMessage("Menyambungkan ke printer...");
+    try {
+      await bluetooth.connect(_selectedDevice!);
+      await Future.delayed(const Duration(seconds: 1));
+    } catch (e) {
+      _showMessage("Gagal konek ke printer");
+      return;
+    }
+  }
+
+  connected = await bluetooth.isConnected;
+  if (connected != true) {
+    _showMessage("Printer tidak terhubung");
+    return;
+  }
+
+  // ==============================
+  // CEK LOGO (CEGAH GAGAL / TULISAN RUSAK)
+  // ==============================
+  final logoPath = await _loadImageToFile();
+  final logoFile = File(logoPath);
+
+  final logoSize = await logoFile.length(); // ukuran file dalam byte
+
+  if (logoSize > 50000) {
+    _showMessage(
+      "Ukuran logo terlalu besar (${(logoSize / 1024).toStringAsFixed(1)} KB)\n"
+      "Logo besar dapat menyebabkan hasil print rusak.\n"
+      "Perkecil gambar ke ≤ 50 KB."
+    );
+    return;
+  }
+
+  try {
+    // ==============================
+    //PRINT LOGO (dengan delay aman)
+    // ==============================
+    await bluetooth.printImage(logoPath);
+    await Future.delayed(const Duration(milliseconds: 600));
+
+    // CEK apakah printer putus setelah print gambar
+    if (await bluetooth.isConnected != true) {
+      _showMessage("Printer terputus saat mencetak logo.\nPrint dibatalkan.");
       return;
     }
 
-    try {
-      bool? isConnected = await bluetooth.isConnected;
-      if (isConnected != true) {
-        await bluetooth.connect(_selectedDevice!);
-        await Future.delayed(const Duration(seconds: 1));
-      }
+    // ==============================
+    //  MULAI PRINT TEXT
+    // ==============================
+    final formatter = NumberFormat("#,###", "id_ID");
+    final now = DateFormat("yyyy-MM-dd HH:mm:ss").format(DateTime.now());
 
-      isConnected = await bluetooth.isConnected;
-      if (isConnected != true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Gagal konek ke printer")),
-        );
-        return;
-      }
+    bluetooth.printCustom("PT. Corin Mulia Gemilang - Maxxi", 0, 1);
+    bluetooth.printCustom("Sales : ${order['salesman']}", 0, 1);
+    bluetooth.printCustom(order['tanggal'], 0, 1);
 
-      final order = _orderDetail!;
-      final now = DateFormat("yyyy-MM-dd HH:mm:ss").format(DateTime.now());
-      final formatter = NumberFormat("#,###", "id_ID");
-      final double total = (order['total'] ?? 0).toDouble();
-      final double ongkos = (order['ongkos'] ?? 0).toDouble();
-      final double totalAkhir = total + ongkos;
+    bluetooth.printNewLine();
+    bluetooth.printCustom("Pelanggan : ${order['customer']}", 0, 0);
+    bluetooth.printCustom("Penerima : ${order['penerima']}", 0, 0);
+    bluetooth.printCustom("No. Kontrak : ${order['kontrak']}", 0, 0);
+    bluetooth.printCustom("No. Mesin : ${order['nomesin']}", 0, 0);
+    bluetooth.printCustom("No. Seri : ${order['noseri']}", 0, 0);
+    bluetooth.printCustom("KM Mesin : ${order['kmmesin']}", 0, 0);
+    bluetooth.printCustom("Jam Kerja Mesin : ${order['jamkerjamesin']}", 0, 0);
+    bluetooth.printCustom("No Garansi : ${order['nogaransi']}", 0, 0);
+    bluetooth.printNewLine();
 
-      // === HEADER ===
-      final logoPath = await _loadImageToFile();
+    bluetooth.printCustom("------------------------------------------", 0, 1);
 
-      await bluetooth.printImage(logoPath);
-      bluetooth.printCustom("PT. Corin Mulia Gemilang - Maxxi", 0, 1);
-      bluetooth.printCustom("Sales : ${order['salesman']}", 0, 1);
+    for (var item in order['detail']) {
+      bluetooth.printCustom("${item['stockname']}", 0, 0);
       bluetooth.printCustom(
-        DateFormat("yyyy-MM-dd HH:mm:ss").format(
-          DateTime.tryParse(order['tanggal'].toString()) ?? DateTime.now(),
-        ),
+        "${item['qty']} ${item['unit']} x Rp ${formatter.format(item['harga'])}   Rp ${formatter.format(item['total'])}",
         0,
-        1,
+        0,
+      );
+      bluetooth.printCustom(
+        "Disc: -Rp ${formatter.format(item['disctotal'])}",
+        0,
+        0,
       );
       bluetooth.printNewLine();
-      bluetooth.printCustom("Pelanggan : ${order['customer']}", 0, 0);
-      bluetooth.printCustom("Penerima : ${order['penerima']}", 0, 0);
-      bluetooth.printCustom("No. Kontrak : ${order['kontrak']}", 0, 0);
-      bluetooth.printCustom("Tujuan : ", 0, 0);
-      bluetooth.printCustom("No. Mesin : ${order['nomesin']}", 0, 0);
-      bluetooth.printCustom("No. Seri : ${order['noseri']}", 0, 0);
-      bluetooth.printCustom("KM Mesin : ${order['kmmesin']}", 0, 0);
-      bluetooth.printCustom(
-          "Jam Kerja Mesin : ${order['jamkerjamesin']}", 0, 0);
-      bluetooth.printCustom("No Garansi : ${order['nogaransi']}", 0, 0);
-      bluetooth.printNewLine();
-
-      // === DETAIL ITEM ===
-      bluetooth.printCustom("------------------------------------------", 0, 1);
-      for (var item in order['detail']) {
-        bluetooth.printCustom("${item['stockname']}", 0, 0);
-        bluetooth.printCustom(
-          "${item['qty']} ${item['unit']} x Rp ${formatter.format(item['harga'])}  Rp ${formatter.format(item['total'])}",
-          0,
-          0,
-        );
-        bluetooth.printCustom(
-          "Disc: -Rp ${formatter.format(item['disctotal'])}",
-          0,
-          0,
-        );
-        bluetooth.printNewLine();
-      }
-      bluetooth.printCustom("------------------------------------------", 0, 1);
-
-      // === TOTAL SECTION ===
-      bluetooth.printCustom("Ongkir : Rp ${formatter.format(ongkos)}", 0, 2);
-      bluetooth.printCustom(
-          "Subtotal : Rp ${formatter.format(order['subtotal'])}", 0, 2);
-      bluetooth.printCustom(
-          "Total Disc : -Rp ${formatter.format(order['disctotal'])}", 0, 2);
-      bluetooth.printCustom("Total : Rp ${formatter.format(totalAkhir)}", 0, 2);
-      bluetooth.printNewLine();
-
-      // === PEMBAYARAN ===
-      bluetooth.printCustom("CASH : Rp ${formatter.format(totalAkhir)}", 0, 2);
-      bluetooth.printCustom("KEMBALIAN : Rp 0", 0, 2);
-      bluetooth.printNewLine();
-
-      // === FOOTER ===
-      bluetooth.printCustom("User Cetak : ${order['salesman']}", 0, 0);
-      bluetooth.printCustom("Apk Ver : S.6.0.3-p", 0, 0);
-      bluetooth.printCustom(now, 0, 0);
-      bluetooth.printNewLine();
-      bluetooth.printCustom("** TERIMA KASIH **", 0, 1);
-      bluetooth.printNewLine();
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Print selesai")),
-      );
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error: $e")),
-      );
-    } finally {
-      try {
-        await bluetooth.disconnect();
-      } catch (_) {}
     }
+
+    bluetooth.printCustom("------------------------------------------", 0, 1);
+
+    bluetooth.printCustom(
+      "Total : Rp ${formatter.format(order['total'])}", 0, 2);
+    bluetooth.printNewLine();
+
+    bluetooth.printCustom("CASH : Rp ${formatter.format(order['total'])}", 0, 2);
+    bluetooth.printCustom("KEMBALIAN : Rp 0", 0, 2);
+    bluetooth.printNewLine();
+
+    bluetooth.printCustom("User Cetak : ${order['salesman']}", 0, 0);
+    bluetooth.printCustom("Apk Ver : S.6.0.3-p", 0, 0);
+    bluetooth.printCustom(now, 0, 0);
+
+    bluetooth.printNewLine();
+    bluetooth.printCustom("** TERIMA KASIH **", 0, 1);
+
+    _showMessage("Print selesai");
+
+  } catch (e) {
+    _showMessage("Error saat print: $e");
   }
+}
+
+void _showMessage(String msg) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(msg),
+      duration: const Duration(seconds: 3),
+    ),
+  );
+}
+
 
   @override
   Widget build(BuildContext context) {
