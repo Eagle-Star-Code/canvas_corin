@@ -446,8 +446,19 @@ class _OrderFormPageState extends State<OrderFormPage> {
                         customer.nama,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
-                      subtitle:
-                          Text("${customer.kode} • ${customer.kota ?? ''}"),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text("${customer.kode} • ${customer.kota}"),
+                          Padding(
+                            padding: EdgeInsets.only(top: 2),
+                            child: Text(
+                              customer.alamat,
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        ],
+                      ),
                       trailing: isSelected
                           ? const Icon(Icons.check_circle, color: Colors.green)
                           : null,
