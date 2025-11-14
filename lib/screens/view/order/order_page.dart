@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ffi';
 
 import 'package:dropdown_search/dropdown_search.dart';
@@ -576,8 +577,81 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                         children: [
                                           Checkbox(
                                             value: isGaransi,
-                                            onChanged: (val) => setState(
-                                                () => isGaransi = val ?? false),
+                                            onChanged: (val) => setState(() {
+                                              isGaransi = val ?? false;
+                                              orderItems.forEach((item) {
+                                                item["bonus"] =
+                                                    isGaransi ? 1 : 0;
+                                                if (isGaransi) {
+                                                  item["subtotal"] = 0;
+                                                } else {
+                                                  final int qty =
+                                                      item["qty"] ?? 0;
+                                                  final double harga =
+                                                      (item["harga"] ?? 0)
+                                                          .toDouble();
+                                                  final double discNom =
+                                                      (item["discnom"] ?? 0)
+                                                          .toDouble();
+                                                  final double discPct =
+                                                      (item["disc1"] ?? 0)
+                                                          .toDouble();
+                                                  bool isBonus =
+                                                      (item["bonus"] ?? 0) == 1;
+                                                  final double subtotal =
+                                                      isBonus
+                                                          ? 0
+                                                          : (qty * harga) -
+                                                              discNom -
+                                                              ((qty *
+                                                                      harga *
+                                                                      discPct) /
+                                                                  100);
+                                                  item["subtotal"] = subtotal;
+                                                }
+                                                // print(
+                                                //     "order-items: ${jsonEncode(item)}");
+                                              });
+                                              // orderItems
+                                              //     .asMap()
+                                              //     .entries
+                                              //     .map((entry) {
+                                              //   final index = entry.key;
+                                              //   final item = entry.value;
+                                              //   item["bonus"] = isGaransi;
+                                              //   if (isGaransi) {
+                                              //     item["subtotal"] = 0;
+                                              //   } else {
+                                              //     final int qty =
+                                              //         item["qty"] ?? 0;
+                                              //     final double harga =
+                                              //         (item["harga"] ?? 0)
+                                              //             .toDouble();
+                                              //     final double discNom =
+                                              //         (item["discnom"] ?? 0)
+                                              //             .toDouble();
+                                              //     final double discPct =
+                                              //         (item["disc1"] ?? 0)
+                                              //             .toDouble();
+                                              //     bool isBonus =
+                                              //         (item["bonus"] ?? 0) == 1;
+                                              //     final double subtotal =
+                                              //         isBonus
+                                              //             ? 0
+                                              //             : (qty * harga) -
+                                              //                 discNom -
+                                              //                 ((qty *
+                                              //                         harga *
+                                              //                         discPct) /
+                                              //                     100);
+                                              //     item["subtotal"] = subtotal;
+                                              //   }
+                                              //   print(
+                                              //       "order-items: ${jsonEncode(item)}");
+                                              // });
+                                              // print(
+                                              //     "order-items: ${jsonEncode(orderItems)}");
+                                            }),
                                           ),
                                           const Text("Garansi"),
                                         ],
@@ -730,17 +804,19 @@ class _OrderFormPageState extends State<OrderFormPage> {
                         timeInSecForIosWeb: 5);
                     return;
                   }
+                  bool isBonus = isGaransi;
                   // Isi default
                   _selectedStock = value;
                   stockcodeController.text = value.kode;
-                  priceController.text =
-                      (value.harga > 0) ? value.harga.toStringAsFixed(0) : "0";
+                  priceController.text = ((value.harga > 0)
+                      ? value.harga.toStringAsFixed(0)
+                      : "0");
                   unitController.text = value.unitjual;
                   qtyController.text = "1";
                   discountController.text = "0";
                   discountPercentController.text = "0";
 
-                  bool isBonus = false;
+                  print("order-items: ${jsonEncode(orderItems)}");
 
                   showDialog(
                     context: context,
@@ -756,9 +832,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
                           double discPct =
                               double.tryParse(discountPercentController.text) ??
                                   0.0;
-                          double subtotal = (qty * harga) -
-                              discNom -
-                              ((qty * harga * discPct) / 100);
+
+                          double subtotal = isBonus
+                              ? 0
+                              : (qty * harga) -
+                                  discNom -
+                                  ((qty * harga * discPct) / 100);
                           return AlertDialog(
                             title: const Text("Detail Barang"),
                             content: SingleChildScrollView(
@@ -794,6 +873,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                   ),
                                   const SizedBox(height: 8),
                                   TextFormField(
+                                    readOnly: true,
                                     controller: priceController,
                                     decoration: const InputDecoration(
                                         labelText: "Harga Sediaan (Rp)"),
@@ -805,6 +885,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                     children: [
                                       Expanded(
                                         child: TextFormField(
+                                          readOnly: isBonus,
                                           controller: discountPercentController,
                                           decoration: const InputDecoration(
                                               labelText: "Discount (%)"),
@@ -816,6 +897,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                       const SizedBox(width: 12),
                                       Expanded(
                                         child: TextFormField(
+                                          readOnly: isBonus,
                                           controller: discountController,
                                           decoration: const InputDecoration(
                                               labelText: "Discount (Rp)"),
@@ -829,11 +911,15 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                   const SizedBox(height: 8),
                                   Row(
                                     children: [
-                                      Checkbox(
-                                        value: isBonus,
-                                        onChanged: (val) => setDialogState(
-                                            () => isBonus = val ?? false),
-                                      ),
+                                      isGaransi
+                                          ? Icon(Icons.check_box,
+                                              color: Colors.deepPurple)
+                                          : Checkbox(
+                                              value: isBonus,
+                                              onChanged: (val) =>
+                                                  setDialogState(() =>
+                                                      isBonus = val ?? false),
+                                            ),
                                       const Text("Bonus"),
                                     ],
                                   ),
@@ -943,10 +1029,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
                         final double discNom =
                             (item["discnom"] ?? 0).toDouble();
                         final double discPct = (item["disc1"] ?? 0).toDouble();
-                        final bool isBonus = (item["bonus"] ?? 0) == 1;
-                        final double subtotal = (qty * harga) -
-                            discNom -
-                            ((qty * harga * discPct) / 100);
+                        bool isBonus = (item["bonus"] ?? 0) == 1;
+                        final double subtotal = isBonus
+                            ? 0
+                            : (qty * harga) -
+                                discNom -
+                                ((qty * harga * discPct) / 100);
 
                         return DataRow(
                           cells: [
@@ -982,7 +1070,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                           final discountPercentController =
                                               TextEditingController(
                                                   text: discPct.toString());
-                                          bool isBonusEdit = isBonus;
 
                                           return StatefulBuilder(
                                             builder: (ctx, setDialogState) {
@@ -1000,9 +1087,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                       discountPercentController
                                                           .text) ??
                                                   0;
-                                              double sub = (q * h) -
-                                                  dNom -
-                                                  ((q * h * dPct) / 100);
+                                              print("what? $isBonus");
+                                              double sub = isBonus
+                                                  ? 0
+                                                  : (q * h) -
+                                                      dNom -
+                                                      ((q * h * dPct) / 100);
 
                                               return AlertDialog(
                                                 title: const Text("Edit"),
@@ -1054,6 +1144,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                       ),
                                                       const SizedBox(height: 8),
                                                       TextFormField(
+                                                        readOnly: true,
                                                         controller:
                                                             priceController,
                                                         decoration:
@@ -1073,6 +1164,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                           Expanded(
                                                             child:
                                                                 TextFormField(
+                                                              readOnly: isBonus,
                                                               controller:
                                                                   discountPercentController,
                                                               decoration:
@@ -1092,6 +1184,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                           Expanded(
                                                             child:
                                                                 TextFormField(
+                                                              readOnly: isBonus,
                                                               controller:
                                                                   discountController,
                                                               decoration:
@@ -1111,14 +1204,20 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                       const SizedBox(height: 8),
                                                       Row(
                                                         children: [
-                                                          Checkbox(
-                                                            value: isBonusEdit,
-                                                            onChanged: (val) =>
-                                                                setDialogState(() =>
-                                                                    isBonusEdit =
-                                                                        val ??
-                                                                            false),
-                                                          ),
+                                                          isGaransi
+                                                              ? Icon(
+                                                                  Icons
+                                                                      .check_box,
+                                                                  color: Colors
+                                                                      .deepPurple)
+                                                              : Checkbox(
+                                                                  value:
+                                                                      isBonus,
+                                                                  onChanged: (val) =>
+                                                                      setDialogState(() =>
+                                                                          isBonus =
+                                                                              val ?? false),
+                                                                ),
                                                           const Text("Bonus"),
                                                         ],
                                                       ),
@@ -1153,9 +1252,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                           "harga": h,
                                                           "discnom": dNom,
                                                           "disc1": dPct,
-                                                          "bonus": isBonusEdit
-                                                              ? 1
-                                                              : 0,
+                                                          "bonus":
+                                                              isBonus ? 1 : 0,
                                                           "subtotal": sub,
                                                         });
                                                       }
@@ -1231,10 +1329,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
                       final double harga = (item["harga"] ?? 0).toDouble();
                       final double discNom = (item["discnom"] ?? 0).toDouble();
                       final double discPct = (item["disc1"] ?? 0).toDouble();
-                      final bool isBonus = (item["bonus"] ?? 0) == 1;
-                      final double subtotal = (qty * harga) -
-                          discNom -
-                          ((qty * harga * discPct) / 100);
+                      bool isBonus = (item["bonus"] ?? 0) == 1;
+                      final double subtotal = isBonus
+                          ? 0
+                          : (qty * harga) -
+                              discNom -
+                              ((qty * harga * discPct) / 100);
 
                       return Container(
                         margin: const EdgeInsets.symmetric(vertical: 6),
@@ -1273,16 +1373,24 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                         fontSize: 16),
                                   ),
                                   const SizedBox(height: 4),
-                                  Wrap(
-                                    spacing: 10,
-                                    runSpacing: 2,
-                                    children: [
-                                      Text(
-                                          "Qty: $qty ${item["unit"] ?? ""} x Harga: ${isBonus ? "Rp.0" : formatRupiah(harga)}"),
-                                      Text(
-                                          "Disc: ${formatRupiah(discNom)} + ${discPct.toStringAsFixed(0)}%"),
-                                    ],
-                                  ),
+                                  isBonus
+                                      ? Wrap(
+                                          spacing: 10,
+                                          runSpacing: 2,
+                                          children: [
+                                              Text(
+                                                  "Bonus: $qty ${item["unit"] ?? ""}")
+                                            ])
+                                      : Wrap(
+                                          spacing: 10,
+                                          runSpacing: 2,
+                                          children: [
+                                            Text(
+                                                "Qty: $qty ${item["unit"] ?? ""} x Harga: ${formatRupiah(harga)}"),
+                                            Text(
+                                                "Disc: ${formatRupiah(discNom)} + ${discPct.toStringAsFixed(0)}%"),
+                                          ],
+                                        ),
                                   const SizedBox(height: 6),
                                   Text(
                                     "Sub Total : ${formatRupiah(subtotal)}",
@@ -1317,7 +1425,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                         final discountPercentController =
                                             TextEditingController(
                                                 text: discPct.toString());
-                                        bool isBonusEdit = isBonus;
 
                                         return StatefulBuilder(
                                           builder: (ctx, setDialogState) {
@@ -1334,9 +1441,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                     discountPercentController
                                                         .text) ??
                                                 0;
-                                            double sub = (q * h) -
-                                                dNom -
-                                                ((q * h * dPct) / 100);
+                                            print("what? $isBonus");
+                                            double sub = isBonus
+                                                ? 0
+                                                : (q * h) -
+                                                    dNom -
+                                                    ((q * h * dPct) / 100);
 
                                             return AlertDialog(
                                               title: const Text("Edit"),
@@ -1385,6 +1495,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                     ),
                                                     const SizedBox(height: 8),
                                                     TextFormField(
+                                                      readOnly: true,
                                                       controller:
                                                           priceController,
                                                       decoration:
@@ -1401,6 +1512,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                       children: [
                                                         Expanded(
                                                           child: TextFormField(
+                                                            readOnly: isBonus,
                                                             controller:
                                                                 discountPercentController,
                                                             decoration:
@@ -1419,6 +1531,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                             width: 12),
                                                         Expanded(
                                                           child: TextFormField(
+                                                            readOnly: isBonus,
                                                             controller:
                                                                 discountController,
                                                             decoration:
@@ -1438,14 +1551,19 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                     const SizedBox(height: 8),
                                                     Row(
                                                       children: [
-                                                        Checkbox(
-                                                          value: isBonusEdit,
-                                                          onChanged: (val) =>
-                                                              setDialogState(() =>
-                                                                  isBonusEdit =
-                                                                      val ??
-                                                                          false),
-                                                        ),
+                                                        isGaransi
+                                                            ? Icon(
+                                                                Icons.check_box,
+                                                                color: Colors
+                                                                    .deepPurple)
+                                                            : Checkbox(
+                                                                value: isBonus,
+                                                                onChanged: (val) =>
+                                                                    setDialogState(() =>
+                                                                        isBonus =
+                                                                            val ??
+                                                                                false),
+                                                              ),
                                                         const Text("Bonus"),
                                                       ],
                                                     ),
@@ -1480,7 +1598,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                         "discnom": dNom,
                                                         "disc1": dPct,
                                                         "bonus":
-                                                            isBonusEdit ? 1 : 0,
+                                                            isBonus ? 1 : 0,
                                                         "subtotal": sub,
                                                       });
                                                     }
@@ -1565,9 +1683,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
                           final harga = (item["harga"] ?? 0).toDouble();
                           final discNom = (item["discnom"] ?? 0).toDouble();
                           final discPct = (item["disc1"] ?? 0).toDouble();
-                          final subtotal = (qty * harga) -
-                              discNom -
-                              ((qty * harga * discPct) / 100);
+                          bool isBonus = (item["bonus"] ?? 0) == 1;
+                          final subtotal = isBonus
+                              ? 0
+                              : (qty * harga) -
+                                  discNom -
+                                  ((qty * harga * discPct) / 100);
                           return sum + subtotal;
                         })),
                         style: const TextStyle(
