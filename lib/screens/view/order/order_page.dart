@@ -172,6 +172,16 @@ class _OrderFormPageState extends State<OrderFormPage> {
       );
       return;
     }
+    if (isGaransi && _keteranganGaransi == "") {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Silahkan mengisi No Garansi."),
+          backgroundColor: Colors.orange,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     setState(() {
       _loading = true;
     });
@@ -659,7 +669,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                       if (isGaransi)
                                         _buildInputField(
                                           width: inputWidth,
-                                          label: "Keterangan Garansi",
+                                          label: "No. Garansi",
                                           onChanged: (val) => setState(
                                               () => _keteranganGaransi = val),
                                         ),
