@@ -816,7 +816,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   discountController.text = "0";
                   discountPercentController.text = "0";
 
-                  print("order-items: ${jsonEncode(orderItems)}");
+                  // print("order-items: ${jsonEncode(orderItems)}");
 
                   showDialog(
                     context: context,
@@ -1087,7 +1087,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                       discountPercentController
                                                           .text) ??
                                                   0;
-                                              print("what? $isBonus");
+                                              // print("what? $isBonus");
                                               double sub = isBonus
                                                   ? 0
                                                   : (q * h) -
@@ -1441,7 +1441,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                     discountPercentController
                                                         .text) ??
                                                 0;
-                                            print("what? $isBonus");
+                                            // print("what? $isBonus");
                                             double sub = isBonus
                                                 ? 0
                                                 : (q * h) -
