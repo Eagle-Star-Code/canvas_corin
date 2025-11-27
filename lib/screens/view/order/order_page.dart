@@ -1722,22 +1722,24 @@ class _OrderFormPageState extends State<OrderFormPage> {
                 ),
               ],
               SizedBox(height: 12),
-              ElevatedButton.icon(
-                style: ButtonStyle(
-                    backgroundColor: WidgetStatePropertyAll(Colors.red[500])),
-                onPressed: _submitOrder,
-                icon: const Icon(
-                  Icons.send,
-                  color: Colors.white,
-                ),
-                label: const Text(
-                  "Submit Order",
-                  style: TextStyle(color: Colors.white),
-                ),
-              )
-            ],
+              _loading
+            ? const Center(child: CircularProgressIndicator())
+            : ElevatedButton.icon(
+                  style: ButtonStyle(
+                      backgroundColor: WidgetStatePropertyAll(Colors.red[500])),
+                  onPressed: _submitOrder,
+                  icon: const Icon(
+                    Icons.send,
+                    color: Colors.white,
+                  ),
+                  label: const Text(
+                    "Submit Order",
+                    style: TextStyle(color: Colors.white),
+                  ),
+                )
+              ],
+            ),
           ),
-        ),
       ),
     ]));
   }

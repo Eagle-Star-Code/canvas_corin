@@ -415,24 +415,24 @@ class _LoginState extends State<Login> {
                     ),
                   ),
                 ),
-              // Center(
-              //   child: Column(
-              //     mainAxisSize: MainAxisSize.min,
-              //     children: [
-              //       TextButton(
-              //         onPressed: () {},
-              //         child: Text(
-              //           "Maxxi Service Ver S.6.0.3-P",
-              //           style: TextStyle(
-              //             color: Color(0xffAE0001),
-              //             fontSize: 14,
-              //             fontWeight: FontWeight.w300,
-              //           ),
-              //         ),
-              //       ),
-              //     ],
-              //   ),
-              // )
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextButton(
+                      onPressed: () {},
+                      child: Text(
+                        "Maxxi Service Ver S.6.0.5-P",
+                        style: TextStyle(
+                          color: Color(0xffAE0001),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w300,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
             ],
           ),
         ),

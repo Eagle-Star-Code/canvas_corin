@@ -11,6 +11,7 @@ import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:service/services/database_helper.dart';
+import 'package:image/image.dart' as img;
 
 class OrderDetailPage extends StatefulWidget {
   final OrderHistory order;
@@ -88,12 +89,39 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   }
 
   Future<String> _loadImageToFile() async {
-    final bytes = await rootBundle.load('assets/images/maxxipanjanglogo.png');
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/maxxipanjanglogo.png');
-    await file.writeAsBytes(bytes.buffer.asUint8List());
-    return file.path;
+  final bytes = await rootBundle.load('assets/images/maxxipanjanglogo.png');
+  final raw = img.decodeImage(bytes.buffer.asUint8List());
+
+  if (raw == null) throw Exception("Gagal decode logo");
+
+  // IWARE sangat stabil jika width <= 320px
+  final resized = img.copyResize(raw, width: 320);
+
+  // Grayscale
+  final gray = img.grayscale(resized);
+
+  // Black & white (threshold)
+  const threshold = 128;
+  for (int y = 0; y < gray.height; y++) {
+    for (int x = 0; x < gray.width; x++) {
+      int p = gray.getPixel(x, y);
+      int l = img.getLuminance(p);
+      gray.setPixelRgba(
+        x, y,
+        l < threshold ? 0 : 255,
+        l < threshold ? 0 : 255,
+        l < threshold ? 0 : 255
+      );
+    }
   }
+
+  // Encode ke BMP (PALING AMAN UNTUK IWARE)
+  final dir = await getTemporaryDirectory();
+  final file = File("${dir.path}/iware_logo.bmp");
+  await file.writeAsBytes(img.encodeBmp(gray));
+
+  return file.path;
+}
 
   Future<void> _printOrder() async {    
   final order = _orderDetail!;
@@ -102,9 +130,6 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     return;
   }
 
-  // ==============================
-  //CEK KONEKSI AWAL
-  // ==============================
   bool? connected = await bluetooth.isConnected;
 
   if (connected != true) {
@@ -124,39 +149,28 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     return;
   }
 
-  // ==============================
-  // CEK LOGO (CEGAH GAGAL / TULISAN RUSAK)
-  // ==============================
   final logoPath = await _loadImageToFile();
   final logoFile = File(logoPath);
 
-  final logoSize = await logoFile.length(); // ukuran file dalam byte
+  final logoSize = await logoFile.length(); 
 
-  if (logoSize > 50000) {
+  if (logoSize > 150000) {
     _showMessage(
       "Ukuran logo terlalu besar (${(logoSize / 1024).toStringAsFixed(1)} KB)\n"
       "Logo besar dapat menyebabkan hasil print rusak.\n"
-      "Perkecil gambar ke ≤ 50 KB."
+      "Perkecil gambar ke ≤ 150 KB."
     );
     return;
   }
 
   try {
-    // ==============================
-    //PRINT LOGO (dengan delay aman)
-    // ==============================
     await bluetooth.printImage(logoPath);
-    await Future.delayed(const Duration(milliseconds: 600));
 
-    // CEK apakah printer putus setelah print gambar
+    await Future.delayed(const Duration(milliseconds: 1700));
     if (await bluetooth.isConnected != true) {
       _showMessage("Printer terputus saat mencetak logo.\nPrint dibatalkan.");
       return;
     }
-
-    // ==============================
-    //  MULAI PRINT TEXT
-    // ==============================
     final formatter = NumberFormat("#,###", "id_ID");
     final now = DateFormat("yyyy-MM-dd HH:mm:ss").format(DateTime.now());
 
