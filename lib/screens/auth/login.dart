@@ -422,7 +422,7 @@ class _LoginState extends State<Login> {
                     TextButton(
                       onPressed: () {},
                       child: Text(
-                        "Maxxi Service Ver S.6.0.5-P",
+                        "Maxxi Service Ver S.6.0.6-P",
                         style: TextStyle(
                           color: Color(0xffAE0001),
                           fontSize: 14,

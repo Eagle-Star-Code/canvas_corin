@@ -27,6 +27,8 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   List<BluetoothDevice> _devices = [];
   BluetoothDevice? _selectedDevice;
   Map<String, dynamic>? _orderDetail;
+  bool _printing = false;
+
   bool _loading = true;
   String? _error;
   @override
@@ -47,6 +49,34 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       Permission.locationWhenInUse,
     ].request();
   }
+
+  void _showPrintingDialog() {
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: const [
+            CircularProgressIndicator(),
+            SizedBox(height: 16),
+            Text("Sedang mencetak...", style: TextStyle(fontSize: 16))
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+void _hidePrintingDialog() {
+  if (Navigator.canPop(context)) {
+    Navigator.pop(context);
+  }
+}
+
 
   Future<void> _initBluetooth() async {
     List<BluetoothDevice> devices = [];
@@ -123,62 +153,75 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   return file.path;
 }
 
-  Future<void> _printOrder() async {    
-  final order = _orderDetail!;
-  if (_selectedDevice == null) {
-    _showMessage("Tidak ada printer yang dipilih");
-    return;
+  Future<void> _safeDisconnect() async {
+    try {
+      bool? connected = await bluetooth.isConnected;
+      if (connected == true) {
+        await bluetooth.disconnect();
+        await Future.delayed(const Duration(milliseconds: 500));
+      }
+    } catch (_) {}
   }
 
-  bool? connected = await bluetooth.isConnected;
 
-  if (connected != true) {
+  Future<void> _printOrder() async {
+  final order = _orderDetail!;
+  _showPrintingDialog();
+
+  try {
+    if (_selectedDevice == null) {
+      _showMessage("Tidak ada printer yang dipilih");
+      return;
+    }
+
+    await _safeDisconnect();
+
     _showMessage("Menyambungkan ke printer...");
     try {
       await bluetooth.connect(_selectedDevice!);
-      await Future.delayed(const Duration(seconds: 1));
+      await Future.delayed(const Duration(milliseconds: 800));
     } catch (e) {
       _showMessage("Gagal konek ke printer");
       return;
     }
-  }
 
-  connected = await bluetooth.isConnected;
-  if (connected != true) {
-    _showMessage("Printer tidak terhubung");
-    return;
-  }
+    final logoPath = await _loadImageToFile();
+    final logoFile = File(logoPath);
+    final logoSize = await logoFile.length();
 
-  final logoPath = await _loadImageToFile();
-  final logoFile = File(logoPath);
-
-  final logoSize = await logoFile.length(); 
-
-  if (logoSize > 150000) {
-    _showMessage(
-      "Ukuran logo terlalu besar (${(logoSize / 1024).toStringAsFixed(1)} KB)\n"
-      "Logo besar dapat menyebabkan hasil print rusak.\n"
-      "Perkecil gambar ke ≤ 150 KB."
-    );
-    return;
-  }
-
-  try {
-    await bluetooth.printImage(logoPath);
-
-    await Future.delayed(const Duration(milliseconds: 1700));
-    if (await bluetooth.isConnected != true) {
-      _showMessage("Printer terputus saat mencetak logo.\nPrint dibatalkan.");
+    if (logoSize > 150000) {
+      _showMessage(
+        "Ukuran logo terlalu besar (${(logoSize / 1024).toStringAsFixed(1)} KB)\n"
+        "Logo besar dapat menyebabkan hasil print rusak.\n"
+        "Perkecil gambar ke ≤ 150 KB."
+      );
       return;
     }
+
+    // ================= PRINTING =================
+
+    await bluetooth.printImage(logoPath);
+    await Future.delayed(const Duration(milliseconds: 1500));
+
+    if (_selectedDevice!.name?.toUpperCase().contains("RPP02N") ?? false) {
+      await bluetooth.writeBytes(Uint8List.fromList([0x1B, 0x4D, 0x01]));
+      await bluetooth.writeBytes(Uint8List.fromList([0x1B, 0x21, 0x01]));
+      await bluetooth.writeBytes(Uint8List.fromList([0x1D, 0x21, 0x01]));
+    }
+
+    if (await bluetooth.isConnected != true) {
+      _showMessage("Printer terputus saat mencetak.\nPrint dibatalkan.");
+      return;
+    }
+
     final formatter = NumberFormat("#,###", "id_ID");
     final now = DateFormat("yyyy-MM-dd HH:mm:ss").format(DateTime.now());
 
     bluetooth.printCustom("PT. Corin Mulia Gemilang - Maxxi", 0, 1);
     bluetooth.printCustom("Sales : ${order['salesman']}", 0, 1);
     bluetooth.printCustom(order['tanggal'], 0, 1);
-
     bluetooth.printNewLine();
+
     bluetooth.printCustom("Pelanggan : ${order['customer']}", 0, 0);
     bluetooth.printCustom("Penerima : ${order['penerima']}", 0, 0);
     bluetooth.printCustom("No. Kontrak : ${order['kontrak']}", 0, 0);
@@ -195,21 +238,15 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       bluetooth.printCustom("${item['stockname']}", 0, 0);
       bluetooth.printCustom(
         "${item['qty']} ${item['unit']} x Rp ${formatter.format(item['harga'])}   Rp ${formatter.format(item['total'])}",
-        0,
-        0,
+        0, 0,
       );
-      bluetooth.printCustom(
-        "Disc: -Rp ${formatter.format(item['disctotal'])}",
-        0,
-        0,
-      );
+      bluetooth.printCustom("Disc: -Rp ${formatter.format(item['disctotal'])}", 0, 0);
       bluetooth.printNewLine();
     }
 
     bluetooth.printCustom("------------------------------------------", 0, 1);
 
-    bluetooth.printCustom(
-      "Total : Rp ${formatter.format(order['total'])}", 0, 2);
+    bluetooth.printCustom("Total : Rp ${formatter.format(order['total'])}", 0, 2);
     bluetooth.printNewLine();
 
     bluetooth.printCustom("CASH : Rp ${formatter.format(order['total'])}", 0, 2);
@@ -219,14 +256,19 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     bluetooth.printCustom("User Cetak : ${order['salesman']}", 0, 0);
     bluetooth.printCustom("Apk Ver : S.6.0.3-p", 0, 0);
     bluetooth.printCustom(now, 0, 0);
-
     bluetooth.printNewLine();
+
     bluetooth.printCustom("** TERIMA KASIH **", 0, 1);
+  }
 
-    _showMessage("Print selesai");
-
-  } catch (e) {
+  catch (e) {
     _showMessage("Error saat print: $e");
+  }
+
+  finally {
+    _hidePrintingDialog(); 
+    await _safeDisconnect();
+    _showMessage("Print selesai");
   }
 }
 
