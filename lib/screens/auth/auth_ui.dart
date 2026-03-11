@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:service/helpers/shared_value_helper.dart';
+import 'package:canvas/helpers/shared_value_helper.dart';
 
 class AuthScreen {
   static Widget buildScreen(Widget child) {

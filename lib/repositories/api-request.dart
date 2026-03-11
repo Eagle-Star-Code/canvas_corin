@@ -1,7 +1,7 @@
-import 'package:service/helpers/main_helpers.dart';
-import 'package:service/middlewares/group_middleware.dart';
-import 'package:service/middlewares/middleware.dart';
-import 'package:service/repositories/aiz_api_response.dart';
+import 'package:canvas/helpers/main_helpers.dart';
+import 'package:canvas/middlewares/group_middleware.dart';
+import 'package:canvas/middlewares/middleware.dart';
+import 'package:canvas/repositories/aiz_api_response.dart';
 import 'package:http/http.dart' as http;
 
 class ApiRequest {

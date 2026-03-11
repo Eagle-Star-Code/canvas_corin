@@ -1,6 +1,6 @@
-import 'package:service/app_config.dart';
-import 'package:service/helpers/shared_value_helper.dart';
-import 'package:service/helpers/system_config.dart';
+import 'package:canvas/app_config.dart';
+import 'package:canvas/helpers/shared_value_helper.dart';
+import 'package:canvas/helpers/system_config.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 

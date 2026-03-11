@@ -1,4 +1,4 @@
-import 'package:service/middlewares/middleware.dart';
+import 'package:canvas/middlewares/middleware.dart';
 import 'package:http/http.dart' as http;
 
 class GroupMiddleware {

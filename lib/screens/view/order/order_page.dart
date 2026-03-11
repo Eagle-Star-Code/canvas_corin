@@ -6,11 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:get/utils.dart';
 import 'package:provider/provider.dart';
-import 'package:service/data_model/customer.dart';
-import 'package:service/data_model/customer_model.dart';
-import 'package:service/data_model/stock.dart';
-import 'package:service/providers/order_provider.dart';
-import 'package:service/services/database_helper.dart';
+import 'package:canvas/data_model/customer.dart';
+import 'package:canvas/data_model/customer_model.dart';
+import 'package:canvas/data_model/stock.dart';
+import 'package:canvas/providers/order_provider.dart';
+import 'package:canvas/services/database_helper.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
 
@@ -582,157 +582,157 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                     spacing: 20,
                                     runSpacing: 16,
                                     children: [
-                                      _buildInputField(
-                                        width: inputWidth,
-                                        label: "Penerima",
-                                        onChanged: (val) =>
-                                            setState(() => _penerima = val),
-                                      ),
-                                      _buildInputField(
-                                        width: inputWidth,
-                                        label: "No. Kontrak",
-                                        onChanged: (val) =>
-                                            setState(() => _kontrak = val),
-                                      ),
-                                      Row(
-                                        children: [
-                                          Checkbox(
-                                            value: isGaransi,
-                                            onChanged: (val) => setState(() {
-                                              isGaransi = val ?? false;
-                                              orderItems.forEach((item) {
-                                                item["bonus"] =
-                                                    isGaransi ? 1 : 0;
-                                                if (isGaransi) {
-                                                  item["subtotal"] = 0;
-                                                } else {
-                                                  final int qty =
-                                                      item["qty"] ?? 0;
-                                                  final double harga =
-                                                      (item["harga"] ?? 0)
-                                                          .toDouble();
-                                                  final double discNom =
-                                                      (item["discnom"] ?? 0)
-                                                          .toDouble();
-                                                  final double discPct =
-                                                      (item["disc1"] ?? 0)
-                                                          .toDouble();
-                                                  bool isBonus =
-                                                      (item["bonus"] ?? 0) == 1;
-                                                  final double subtotal =
-                                                      isBonus
-                                                          ? 0
-                                                          : (qty * harga) -
-                                                              discNom -
-                                                              ((qty *
-                                                                      harga *
-                                                                      discPct) /
-                                                                  100);
-                                                  item["subtotal"] = subtotal;
-                                                }
-                                                // print(
-                                                //     "order-items: ${jsonEncode(item)}");
-                                              });
-                                              // orderItems
-                                              //     .asMap()
-                                              //     .entries
-                                              //     .map((entry) {
-                                              //   final index = entry.key;
-                                              //   final item = entry.value;
-                                              //   item["bonus"] = isGaransi;
-                                              //   if (isGaransi) {
-                                              //     item["subtotal"] = 0;
-                                              //   } else {
-                                              //     final int qty =
-                                              //         item["qty"] ?? 0;
-                                              //     final double harga =
-                                              //         (item["harga"] ?? 0)
-                                              //             .toDouble();
-                                              //     final double discNom =
-                                              //         (item["discnom"] ?? 0)
-                                              //             .toDouble();
-                                              //     final double discPct =
-                                              //         (item["disc1"] ?? 0)
-                                              //             .toDouble();
-                                              //     bool isBonus =
-                                              //         (item["bonus"] ?? 0) == 1;
-                                              //     final double subtotal =
-                                              //         isBonus
-                                              //             ? 0
-                                              //             : (qty * harga) -
-                                              //                 discNom -
-                                              //                 ((qty *
-                                              //                         harga *
-                                              //                         discPct) /
-                                              //                     100);
-                                              //     item["subtotal"] = subtotal;
-                                              //   }
-                                              //   print(
-                                              //       "order-items: ${jsonEncode(item)}");
-                                              // });
-                                              // print(
-                                              //     "order-items: ${jsonEncode(orderItems)}");
-                                            }),
-                                          ),
-                                          const Text("Garansi"),
-                                        ],
-                                      ),
-                                      if (isGaransi)
-                                        _buildInputField(
-                                          width: inputWidth,
-                                          label: "No. Garansi",
-                                          onChanged: (val) => setState(
-                                              () => _keteranganGaransi = val),
-                                        ),
-                                      _buildInputField(
-                                        width: inputWidth,
-                                        label: "Model",
-                                        initialValue:
-                                            _selectedCustomer?.typeUnit ?? "",
-                                        onChanged: (val) => setState(() {
-                                          _selectedCustomer = _selectedCustomer!
-                                              .copyWith(typeUnit: val);
-                                        }),
-                                      ),
-                                      _buildInputField(
-                                        width: inputWidth,
-                                        label: "No. Rangka",
-                                        initialValue:
-                                            _selectedCustomer?.rangka ?? '',
-                                        onChanged: (val) => setState(() {
-                                          _selectedCustomer = _selectedCustomer!
-                                              .copyWith(rangka: val);
-                                        }),
-                                      ),
-                                      _buildInputField(
-                                        width: inputWidth,
-                                        label: "No. Mesin",
-                                        initialValue:
-                                            _selectedCustomer?.mesin ?? '',
-                                        onChanged: (val) => setState(() {
-                                          _selectedCustomer = _selectedCustomer!
-                                              .copyWith(mesin: val);
-                                        }),
-                                      ),
-                                      _buildInputField(
-                                        width: inputWidth,
-                                        label: "No. Seri",
-                                        onChanged: (val) =>
-                                            setState(() => _noSeri = val),
-                                      ),
-                                      _buildInputField(
-                                          width: inputWidth,
-                                          label: "JK. Mesin",
-                                          onChanged: (val) => setState(
-                                              () => _jamKerjaMesin = val),
-                                          isNumber: true),
-                                      _buildInputField(
-                                        width: inputWidth,
-                                        label: "KM Mesin",
-                                        onChanged: (val) =>
-                                            setState(() => _kmMesin = val),
-                                        isNumber: true,
-                                      ),
+                                      // _buildInputField(
+                                      //   width: inputWidth,
+                                      //   label: "Penerima",
+                                      //   onChanged: (val) =>
+                                      //       setState(() => _penerima = val),
+                                      // ),
+                                      // _buildInputField(
+                                      //   width: inputWidth,
+                                      //   label: "No. Kontrak",
+                                      //   onChanged: (val) =>
+                                      //       setState(() => _kontrak = val),
+                                      // ),
+                                      // Row(
+                                      //   children: [
+                                      //     Checkbox(
+                                      //       value: isGaransi,
+                                      //       onChanged: (val) => setState(() {
+                                      //         isGaransi = val ?? false;
+                                      //         orderItems.forEach((item) {
+                                      //           item["bonus"] =
+                                      //               isGaransi ? 1 : 0;
+                                      //           if (isGaransi) {
+                                      //             item["subtotal"] = 0;
+                                      //           } else {
+                                      //             final int qty =
+                                      //                 item["qty"] ?? 0;
+                                      //             final double harga =
+                                      //                 (item["harga"] ?? 0)
+                                      //                     .toDouble();
+                                      //             final double discNom =
+                                      //                 (item["discnom"] ?? 0)
+                                      //                     .toDouble();
+                                      //             final double discPct =
+                                      //                 (item["disc1"] ?? 0)
+                                      //                     .toDouble();
+                                      //             bool isBonus =
+                                      //                 (item["bonus"] ?? 0) == 1;
+                                      //             final double subtotal =
+                                      //                 isBonus
+                                      //                     ? 0
+                                      //                     : (qty * harga) -
+                                      //                         discNom -
+                                      //                         ((qty *
+                                      //                                 harga *
+                                      //                                 discPct) /
+                                      //                             100);
+                                      //             item["subtotal"] = subtotal;
+                                      //           }
+                                      //           // print(
+                                      //           //     "order-items: ${jsonEncode(item)}");
+                                      //         });
+                                      //         // orderItems
+                                      //         //     .asMap()
+                                      //         //     .entries
+                                      //         //     .map((entry) {
+                                      //         //   final index = entry.key;
+                                      //         //   final item = entry.value;
+                                      //         //   item["bonus"] = isGaransi;
+                                      //         //   if (isGaransi) {
+                                      //         //     item["subtotal"] = 0;
+                                      //         //   } else {
+                                      //         //     final int qty =
+                                      //         //         item["qty"] ?? 0;
+                                      //         //     final double harga =
+                                      //         //         (item["harga"] ?? 0)
+                                      //         //             .toDouble();
+                                      //         //     final double discNom =
+                                      //         //         (item["discnom"] ?? 0)
+                                      //         //             .toDouble();
+                                      //         //     final double discPct =
+                                      //         //         (item["disc1"] ?? 0)
+                                      //         //             .toDouble();
+                                      //         //     bool isBonus =
+                                      //         //         (item["bonus"] ?? 0) == 1;
+                                      //         //     final double subtotal =
+                                      //         //         isBonus
+                                      //         //             ? 0
+                                      //         //             : (qty * harga) -
+                                      //         //                 discNom -
+                                      //         //                 ((qty *
+                                      //         //                         harga *
+                                      //         //                         discPct) /
+                                      //         //                     100);
+                                      //         //     item["subtotal"] = subtotal;
+                                      //         //   }
+                                      //         //   print(
+                                      //         //       "order-items: ${jsonEncode(item)}");
+                                      //         // });
+                                      //         // print(
+                                      //         //     "order-items: ${jsonEncode(orderItems)}");
+                                      //       }),
+                                      //     ),
+                                      //     const Text("Garansi"),
+                                      //   ],
+                                      // ),
+                                      // if (isGaransi)
+                                      //   _buildInputField(
+                                      //     width: inputWidth,
+                                      //     label: "No. Garansi",
+                                      //     onChanged: (val) => setState(
+                                      //         () => _keteranganGaransi = val),
+                                      //   ),
+                                      // _buildInputField(
+                                      //   width: inputWidth,
+                                      //   label: "Model",
+                                      //   initialValue:
+                                      //       _selectedCustomer?.typeUnit ?? "",
+                                      //   onChanged: (val) => setState(() {
+                                      //     _selectedCustomer = _selectedCustomer!
+                                      //         .copyWith(typeUnit: val);
+                                      //   }),
+                                      // ),
+                                      // _buildInputField(
+                                      //   width: inputWidth,
+                                      //   label: "No. Rangka",
+                                      //   initialValue:
+                                      //       _selectedCustomer?.rangka ?? '',
+                                      //   onChanged: (val) => setState(() {
+                                      //     _selectedCustomer = _selectedCustomer!
+                                      //         .copyWith(rangka: val);
+                                      //   }),
+                                      // ),
+                                      // _buildInputField(
+                                      //   width: inputWidth,
+                                      //   label: "No. Mesin",
+                                      //   initialValue:
+                                      //       _selectedCustomer?.mesin ?? '',
+                                      //   onChanged: (val) => setState(() {
+                                      //     _selectedCustomer = _selectedCustomer!
+                                      //         .copyWith(mesin: val);
+                                      //   }),
+                                      // ),
+                                      // _buildInputField(
+                                      //   width: inputWidth,
+                                      //   label: "No. Seri",
+                                      //   onChanged: (val) =>
+                                      //       setState(() => _noSeri = val),
+                                      // ),
+                                      // _buildInputField(
+                                      //     width: inputWidth,
+                                      //     label: "JK. Mesin",
+                                      //     onChanged: (val) => setState(
+                                      //         () => _jamKerjaMesin = val),
+                                      //     isNumber: true),
+                                      // _buildInputField(
+                                      //   width: inputWidth,
+                                      //   label: "KM Mesin",
+                                      //   onChanged: (val) =>
+                                      //       setState(() => _kmMesin = val),
+                                      //   isNumber: true,
+                                      // ),
                                       _buildInputField(
                                         width: isWide
                                             ? constraints.maxWidth

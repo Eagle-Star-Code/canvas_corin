@@ -3,22 +3,22 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
-import 'package:provider/provider.dart'; // ✅ Tambah provider
-import 'package:service/app_config.dart';
+import 'package:provider/provider.dart'; 
+import 'package:canvas/app_config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_value/shared_value.dart';
 
-import 'package:service/custom/scrolling.dart';
-import 'package:service/helpers/shared_value_helper.dart';
-import 'package:service/repositories/auth_repository.dart';
-import 'package:service/screens/auth/login.dart';
-import 'package:service/screens/view/home_page.dart';
-import 'package:service/screens/view/splash_screen.dart';
-import 'package:service/services/database_helper.dart';
+import 'package:canvas/custom/scrolling.dart';
+import 'package:canvas/helpers/shared_value_helper.dart';
+import 'package:canvas/repositories/auth_repository.dart';
+import 'package:canvas/screens/auth/login.dart';
+import 'package:canvas/screens/view/home_page.dart';
+import 'package:canvas/screens/view/splash_screen.dart';
+import 'package:canvas/services/database_helper.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 // Import provider kamu
-import 'package:service/providers/order_provider.dart';
+import 'package:canvas/providers/order_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

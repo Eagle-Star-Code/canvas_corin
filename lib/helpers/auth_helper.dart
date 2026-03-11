@@ -1,5 +1,5 @@
-import 'package:service/helpers/system_config.dart';
-import 'package:service/repositories/auth_repository.dart';
+import 'package:canvas/helpers/system_config.dart';
+import 'package:canvas/repositories/auth_repository.dart';
 
 import '../data_model/login_response.dart';
 import 'shared_value_helper.dart';

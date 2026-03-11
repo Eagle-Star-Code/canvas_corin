@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:service/data_model/customer.dart';
-import 'package:service/screens/view/home_page.dart';
-import 'package:service/services/database_helper.dart';
-import 'package:service/data_model/province.dart';
-import 'package:service/data_model/city.dart';
+import 'package:canvas/data_model/customer.dart';
+import 'package:canvas/screens/view/home_page.dart';
+import 'package:canvas/services/database_helper.dart';
+import 'package:canvas/data_model/province.dart';
+import 'package:canvas/data_model/city.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AddCustomerPage extends StatefulWidget {

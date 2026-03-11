@@ -1,6 +1,6 @@
-import 'package:service/middlewares/group_middleware.dart';
-import 'package:service/middlewares/maintenance.dart';
-import 'package:service/middlewares/middleware.dart';
+import 'package:canvas/middlewares/group_middleware.dart';
+import 'package:canvas/middlewares/maintenance.dart';
+import 'package:canvas/middlewares/middleware.dart';
 import 'package:http/http.dart' as http;
 
 class AIZApiResponse {

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:service/custom/device_info.dart';
-import 'package:service/middlewares/middleware.dart';
+import 'package:canvas/custom/device_info.dart';
+import 'package:canvas/middlewares/middleware.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:one_context/one_context.dart';

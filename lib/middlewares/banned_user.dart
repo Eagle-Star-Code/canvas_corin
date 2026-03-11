@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:service/helpers/auth_helper.dart';
-import 'package:service/helpers/system_config.dart';
-import 'package:service/middlewares/middleware.dart';
+import 'package:canvas/helpers/auth_helper.dart';
+import 'package:canvas/helpers/system_config.dart';
+import 'package:canvas/middlewares/middleware.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 

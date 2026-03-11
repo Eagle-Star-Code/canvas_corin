@@ -4,8 +4,8 @@ var this_year = DateTime.now().year.toString();
 
 class AppConfig {
   static String copyright_text =
-      "@ Service" + this_year; //this shows in the splash screen
-  static String app_name = "SERVICE"; //this shows in the splash screen
+      "@ Canvas" + this_year; //this shows in the splash screen
+  static String app_name = "CANVAS"; //this shows in the splash screen
   static String system_key = "4693ab8d-aa42-493a-954d-8945583307be";
   static String purchase_code = "4693ab8d-aa42-493a-954d-8945583307be";
   static const bool USE_PUSH_NOTIFICATION = false;
@@ -34,8 +34,8 @@ class AppConfig {
   static const DOMAIN_PATH = "139.255.49.141:701"; //server 237 coba coba
 
   //do not configure these  http://139.255.49.141:701/maxxi/service
-  static const String API_ENDPATH = "maxxi/live";
-  // static const String API_ENDPATH = "maxxi/service";
+  static const String API_ENDPATH = "maxxi/kanvas";
+  // static const String API_ENDPATH = "maxxi/kanvas";
   static const String PROTOCOL = HTTPS ? "https://" : "http://";
   static const String RAW_BASE_URL = "${PROTOCOL}${DOMAIN_PATH}";
   static const String BASE_URL = "${RAW_BASE_URL}/${API_ENDPATH}";

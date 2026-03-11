@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:service/data_model/OrderHistory.dart';
-import 'package:service/screens/view/report/order_detail_page.dart';
-import 'package:service/services/database_helper.dart';
+import 'package:canvas/data_model/OrderHistory.dart';
+import 'package:canvas/screens/view/report/order_detail_page.dart';
+import 'package:canvas/services/database_helper.dart';
 
 class OrderHistoryPage extends StatefulWidget {
   const OrderHistoryPage({super.key});

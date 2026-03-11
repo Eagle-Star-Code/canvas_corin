@@ -1,16 +1,16 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:service/app_config.dart';
-import 'package:service/custom/toast_component.dart';
-import 'package:service/services/database_helper.dart';
-import 'package:service/helpers/auth_helper.dart';
-import 'package:service/helpers/shared_value_helper.dart';
-import 'package:service/repositories/auth_repository.dart';
-import 'package:service/repositories/profile_repository.dart';
-import 'package:service/screens/auth/auth_ui.dart';
+import 'package:canvas/app_config.dart';
+import 'package:canvas/custom/toast_component.dart';
+import 'package:canvas/services/database_helper.dart';
+import 'package:canvas/helpers/auth_helper.dart';
+import 'package:canvas/helpers/shared_value_helper.dart';
+import 'package:canvas/repositories/auth_repository.dart';
+import 'package:canvas/repositories/profile_repository.dart';
+import 'package:canvas/screens/auth/auth_ui.dart';
 import 'package:crypto/crypto.dart';
-import 'package:service/screens/view/home_page.dart';
+import 'package:canvas/screens/view/home_page.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -81,6 +81,7 @@ class _LoginState extends State<Login> {
 
     var email = _emailController.text.trim();
     var password = _passwordController.text;
+    print("Login with: $email, $password, by $_login_by");
 
     // ...lanjutan proses login seperti sebelumnya
 
@@ -88,11 +89,7 @@ class _LoginState extends State<Login> {
       Loading.close();
       ToastComponent.showDialog(context, "Enter email");
       return;
-    } else if (password.isEmpty) {
-      Loading.close();
-      ToastComponent.showDialog(context, "Enter password");
-      return;
-    }
+    } 
 
     var loginResponse = await AuthRepository()
         .getLoginResponse(email, password, _login_by, "android");
@@ -422,7 +419,7 @@ class _LoginState extends State<Login> {
                     TextButton(
                       onPressed: () {},
                       child: Text(
-                        "Maxxi Service Ver S.6.0.6-P",
+                        "Maxxi Canvas Ver S.6.0.7-P",
                         style: TextStyle(
                           color: Color(0xffAE0001),
                           fontSize: 14,
@@ -440,3 +437,5 @@ class _LoginState extends State<Login> {
     );
   }
 }
+
+// Ver S.6.0.7-P perbaikan printer lagi

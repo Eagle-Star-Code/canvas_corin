@@ -1,17 +1,17 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:service/app_config.dart';
-import 'package:service/data_model/OrderHistory.dart';
-import 'package:service/data_model/customer.dart';
-import 'package:service/data_model/city.dart';
-import 'package:service/data_model/customer_model.dart';
-import 'package:service/data_model/province.dart';
+import 'package:canvas/app_config.dart';
+import 'package:canvas/data_model/OrderHistory.dart';
+import 'package:canvas/data_model/customer.dart';
+import 'package:canvas/data_model/city.dart';
+import 'package:canvas/data_model/customer_model.dart';
+import 'package:canvas/data_model/province.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
-import 'package:service/data_model/stock.dart';
+import 'package:canvas/data_model/stock.dart';
 
 class DatabaseHelper {
   var status;

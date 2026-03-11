@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:service/data_model/stock.dart';
-import 'package:service/services/database_helper.dart';
+import 'package:canvas/data_model/stock.dart';
+import 'package:canvas/services/database_helper.dart';
 
 class StockReportPage extends StatefulWidget {
   const StockReportPage({super.key});

@@ -1,10 +1,10 @@
 import 'dart:convert';
 
-import 'package:service/app_config.dart';
-import 'package:service/data_model/login_response.dart';
-import 'package:service/data_model/logout_response.dart';
-import 'package:service/helpers/shared_value_helper.dart';
-import 'package:service/repositories/api-request.dart';
+import 'package:canvas/app_config.dart';
+import 'package:canvas/data_model/login_response.dart';
+import 'package:canvas/data_model/logout_response.dart';
+import 'package:canvas/helpers/shared_value_helper.dart';
+import 'package:canvas/repositories/api-request.dart';
 
 class AuthRepository {
   Future<LoginResponse> getLoginResponse(

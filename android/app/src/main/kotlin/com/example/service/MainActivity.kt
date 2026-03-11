@@ -1,4 +1,4 @@
-package com.example.service
+package com.example.canvas
 
 import io.flutter.embedding.android.FlutterActivity
 
