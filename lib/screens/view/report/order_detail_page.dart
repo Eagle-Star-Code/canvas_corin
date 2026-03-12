@@ -42,7 +42,6 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   }
 
   Future<void> _checkPermissions() async {
-    // Android 12+ butuh izin runtime
     await [
       Permission.bluetoothScan,
       Permission.bluetoothConnect,
@@ -124,13 +123,8 @@ void _hidePrintingDialog() {
 
   if (raw == null) throw Exception("Gagal decode logo");
 
-  // IWARE sangat stabil jika width <= 320px
   final resized = img.copyResize(raw, width: 320);
-
-  // Grayscale
   final gray = img.grayscale(resized);
-
-  // Black & white (threshold)
   const threshold = 128;
   for (int y = 0; y < gray.height; y++) {
     for (int x = 0; x < gray.width; x++) {
@@ -145,11 +139,9 @@ void _hidePrintingDialog() {
     }
   }
 
-  // Encode ke BMP (PALING AMAN UNTUK IWARE)
   final dir = await getTemporaryDirectory();
   final file = File("${dir.path}/iware_logo.bmp");
   await file.writeAsBytes(img.encodeBmp(gray));
-
   return file.path;
 }
 
@@ -166,7 +158,6 @@ void _hidePrintingDialog() {
 
   Future<void> _printOrder() async {
   
-  // ===== PRINT LOCK =====
   if (_printing) return;
   _printing = true;
 
@@ -205,8 +196,6 @@ void _hidePrintingDialog() {
       return;
     }
 
-    // ================= PRINTING =================
-
     await bluetooth.printImage(logoPath);
     await Future.delayed(const Duration(milliseconds: 2500));
 
@@ -224,11 +213,6 @@ void _hidePrintingDialog() {
     final formatter = NumberFormat("#,###", "id_ID");
     final now = DateFormat("yyyy-MM-dd HH:mm:ss").format(DateTime.now());
 
-    // bluetooth.printCustom("PT. Corin Mulia Gemilang - Maxxi", 0, 1);
-    // bluetooth.printCustom("Sales : ${order['salesman']}", 0, 1);
-    // bluetooth.printCustom(order['tanggal'], 0, 1);
-    // bluetooth.printNewLine();
-
     bluetooth.printCustom("PT. Corin Mulia Gemilang - Maxxi", 0, 1);
     await Future.delayed(const Duration(milliseconds: 80));
 
@@ -243,54 +227,25 @@ void _hidePrintingDialog() {
 
 
     bluetooth.printCustom("Pelanggan : ${order['customer']}", 0, 0);
-    // bluetooth.printCustom("Penerima : ${order['penerima']}", 0, 0);
-    // bluetooth.printCustom("No. Kontrak : ${order['kontrak']}", 0, 0);
-    // bluetooth.printCustom("No. Mesin : ${order['nomesin']}", 0, 0);
-    // bluetooth.printCustom("No. Seri : ${order['noseri']}", 0, 0);
-    // bluetooth.printCustom("KM Mesin : ${order['kmmesin']}", 0, 0);
-    // bluetooth.printCustom("Jam Kerja Mesin : ${order['jamkerjamesin']}", 0, 0);
-    // bluetooth.printCustom("No Garansi : ${order['nogaransi']}", 0, 0);
     bluetooth.printNewLine();
-
-    // bluetooth.printCustom("------------------------------------------", 0, 1);
-
     bluetooth.printCustom("------------------------------------------", 0, 1);
     await Future.delayed(const Duration(milliseconds: 80));
-
-
-    // for (var item in order['detail']) {
-    //   bluetooth.printCustom("${item['stockname']}", 0, 0);
-    //   bluetooth.printCustom(
-    //     "${item['qty']} ${item['unit']} x Rp ${formatter.format(item['harga'])}   Rp ${formatter.format(item['total'])}",
-    //     0, 0,
-    //   );
-    //   bluetooth.printCustom("Disc: -Rp ${formatter.format(item['disctotal'])}", 0, 0);
-    //   bluetooth.printNewLine();
-    // }
 
     int counter = 0;
 
     for (var item in order['detail']) {
       counter++;
-
-      // Safety check setiap item
       if (await bluetooth.isConnected != true) {
         throw Exception("Printer terputus di tengah cetak");
       }
-
-      // Nama barang
       bluetooth.printCustom(item['stockname'], 0, 0);
       await Future.delayed(const Duration(milliseconds: 120));
-
-      // Qty x Harga
       bluetooth.printCustom(
         "${item['qty']} ${item['unit']} x Rp ${formatter.format(item['harga'])} Rp ${formatter.format(item['total'])}",
         0,
         0,
       );
       await Future.delayed(const Duration(milliseconds: 150));
-
-      // Diskon
       bluetooth.printCustom(
         "Disc: -Rp ${formatter.format(item['disctotal'])}",
         0,
@@ -299,14 +254,10 @@ void _hidePrintingDialog() {
       await Future.delayed(const Duration(milliseconds: 150));
       bluetooth.printNewLine();
       await Future.delayed(const Duration(milliseconds: 120));
-
-      // ===== THROTTLE SETIAP 5 ITEM =====
       if (counter % 5 == 0) {
         await Future.delayed(const Duration(milliseconds: 500));
       }
     }
-
-    // bluetooth.printCustom("------------------------------------------", 0, 1);
 
     bluetooth.printCustom("------------------------------------------", 0, 1);
     await Future.delayed(const Duration(milliseconds: 80));
@@ -317,12 +268,6 @@ void _hidePrintingDialog() {
     bluetooth.printCustom("CASH : Rp ${formatter.format(order['total'])}", 0, 2);
     bluetooth.printCustom("KEMBALIAN : Rp 0", 0, 2);
     bluetooth.printNewLine();
-
-    // bluetooth.printCustom("User Cetak : ${order['salesman']}", 0, 0);
-    // bluetooth.printCustom("Apk Ver : S.6.0.6-p", 0, 0);
-    // bluetooth.printCustom(now, 0, 0);
-    // bluetooth.printNewLine();
-
     bluetooth.printCustom("User Cetak : ${order['salesman']}", 0, 0);
     await Future.delayed(const Duration(milliseconds: 100));
 
@@ -341,12 +286,6 @@ void _hidePrintingDialog() {
   catch (e) {
     _showMessage("Error saat print: $e");
   }
-
-  // finally {
-  //   _hidePrintingDialog(); 
-  //   await _safeDisconnect();
-  //   _showMessage("Print selesai");
-  // }
 
   finally {
     await Future.delayed(const Duration(seconds: 2));
@@ -406,13 +345,12 @@ void _showMessage(String msg) {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    // --- HEADER ---
                                     Center(
                                       child: Column(
                                         children: [
                                           SizedBox(
                                             height:
-                                                40, // kira-kira setara fontSize 18–20
+                                                40, 
                                             child: Image.asset(
                                               "assets/images/logoprintbw.png",
                                               fit: BoxFit.contain,
@@ -438,43 +376,11 @@ void _showMessage(String msg) {
                                               alignment: Alignment.centerLeft,
                                               child: Text(
                                                   "Pelanggan : ${_orderDetail!['customer']}")),
-                                          // Align(
-                                          //     alignment: Alignment.centerLeft,
-                                          //     child: Text(
-                                          //         "Penerima : ${_orderDetail!['penerima']}")),
-                                          // Align(
-                                          //     alignment: Alignment.centerLeft,
-                                          //     child: Text(
-                                          //         "No. Kontrak : ${_orderDetail!['kontrak']}")),
-                                          // Align(
-                                          //     alignment: Alignment.centerLeft,
-                                          //     child: const Text("Tujuan : ")),
-                                          // Align(
-                                          //     alignment: Alignment.centerLeft,
-                                          //     child: Text(
-                                          //         "No. Mesin : ${_orderDetail!['nomesin']}")),
-                                          // Align(
-                                          //     alignment: Alignment.centerLeft,
-                                          //     child: Text(
-                                          //         "No. Seri : ${_orderDetail!['noseri']}")),
-                                          // Align(
-                                          //     alignment: Alignment.centerLeft,
-                                          //     child: Text(
-                                          //         "KM Mesin :${_orderDetail!['kmmesin']}")),
-                                          // Align(
-                                          //     alignment: Alignment.centerLeft,
-                                          //     child: Text(
-                                          //         "Jam Kerja Mesin : ${_orderDetail!['jamkerjamesin']}")),
-                                          // Align(
-                                          //     alignment: Alignment.centerLeft,
-                                          //     child: Text(
-                                          //         "No Garansi : ${_orderDetail!['nogaransi']}")),
-                                        ],
+                                          ],
                                       ),
                                     ),
                                     const Divider(),
 
-                                    // --- DETAIL ITEM ---
                                     ...List.generate(
                                       _orderDetail!['detail'].length,
                                       (i) {
@@ -502,20 +408,7 @@ void _showMessage(String msg) {
                                         );
                                       },
                                     ),
-
                                     const Divider(),
-                                    // Align(
-                                    //     alignment: Alignment.centerRight,
-                                    //     child: Text(
-                                    //         "Ongkir : Rp ${formatter.format(_orderDetail!['ongkos'])}")),
-                                    // Align(
-                                    //     alignment: Alignment.centerRight,
-                                    //     child: Text(
-                                    //         "Subtotal : Rp ${formatter.format(_orderDetail!['subtotal'])}")),
-                                    // Align(
-                                    //     alignment: Alignment.centerRight,
-                                    //     child: Text(
-                                            // "Total Disc : -Rp ${formatter.format(_orderDetail!['disctotal'])}")),
                                     Align(
                                         alignment: Alignment.centerRight,
                                         child: Text(
@@ -596,8 +489,6 @@ void _showMessage(String msg) {
                             ],
                           ),
                         ),
-
-                        // --- PRINT BUTTON ---
                         SafeArea(
                           child: Padding(
                             padding: const EdgeInsets.all(16),

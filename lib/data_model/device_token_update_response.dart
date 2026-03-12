@@ -1,7 +1,3 @@
-// To parse this JSON data, do
-//
-//     final deviceTokenUpdateResponse = deviceTokenUpdateResponseFromJson(jsonString);
-
 import 'dart:convert';
 
 DeviceTokenUpdateResponse deviceTokenUpdateResponseFromJson(String str) => DeviceTokenUpdateResponse.fromJson(json.decode(str));

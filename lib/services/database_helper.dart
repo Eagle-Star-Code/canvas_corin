@@ -33,9 +33,8 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 2, // Naikkan versi DB untuk trigger upgrade
+      version: 2, 
       onCreate: _onCreate,
-      // onUpgrade: _onUpgrade,
     );
   }
 
@@ -331,13 +330,11 @@ class DatabaseHelper {
     });
   }
 
-  //  Method Customer
   Future<void> clearStocksTable() async {
     final db = await database;
     await db.delete('stocks');
   }
 
-  //  Method Customer
   Future<void> clearCustomersTable() async {
     final db = await database;
     await db.delete('customers');
@@ -461,7 +458,6 @@ class DatabaseHelper {
   }) async {
     final uri = Uri.parse('${AppConfig.BASE_URL}/order/set');
 
-    //Print data sebelum dikirim
     print('====== DEBUG ORDER INPUT ======');
     print('Header: ${jsonEncode(header)}');
     print('Detail: ${jsonEncode(detail)}');
@@ -476,7 +472,6 @@ class DatabaseHelper {
       body: json.encode({'header': header, 'detail': detail}),
     );
 
-    // Print response dari server
     print('====== DEBUG ORDER RESPONSE ======');
     print('Status Code: ${response.statusCode}');
     print('Body: ${response.body}');

@@ -31,7 +31,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
   final List<Map<String, dynamic>> orderItems = [];
   final latitude = 0.0;
   final longitude = 0.0;
-  bool _showCustomerDetail = true; // tambahkan di state
+  bool _showCustomerDetail = true; 
   bool _loading = false;
 
   final TextEditingController stockcodeController = TextEditingController();
@@ -42,7 +42,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
   final TextEditingController unitController = TextEditingController();
   final TextEditingController priceController = TextEditingController();
 
-  // Tambahkan ini di dalam State class
   String? _model;
   String? _noRangka;
   String? _noMesin;
@@ -67,7 +66,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
     bool serviceEnabled;
     LocationPermission permission;
 
-    // Periksa apakah layanan lokasi aktif
     serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -76,7 +74,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
       return;
     }
 
-    // Periksa izin lokasi
     permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
@@ -235,7 +232,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
         ),
       );
 
-      // Hapus data kalau sukses
       if (success) {
         _reloadStock();
 
@@ -243,8 +239,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
           _selectedCustomer = null;
           _selectedStock = null;
           orderItems.clear();
-
-          // Bersihkan semua controller
           stockcodeController.clear();
           qtyController.clear();
           discountController.clear();
@@ -289,23 +283,21 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
     return Scaffold(
         body: Stack(children: [
-      // Watermark background
       Positioned.fill(
         child: IgnorePointer(
-          // supaya gak ganggu scroll/tap
           child: Center(
             child: Opacity(
-              opacity: 0.1, // transparansi watermark
+              opacity: 0.1, 
               child: ColorFiltered(
                 colorFilter: ColorFilter.mode(
                   Colors.white
-                      .withOpacity(0.8), // atur supaya gak ketutup putih
+                      .withOpacity(0.8), 
                   BlendMode.modulate,
                 ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     return SizedBox(
-                      width: constraints.maxWidth * 0.4, // kecilin proporsinya
+                      width: constraints.maxWidth * 0.4, 
                       child: Image.asset(
                         'assets/images/logo.png',
                         fit: BoxFit.contain,
@@ -352,7 +344,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
                             content: Text("Memulai pembaruan data...")),
                       );
 
-                      // Step 2: Stok
                       step++;
                       await showProgressDialog(
                           context, "Mengambil data stok", step, totalSteps + 1);
@@ -360,7 +351,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
                       await DatabaseHelper.instance.checkSavedStocks();
                       Navigator.pop(context);
 
-                      // Step 3: Customer
                       step++;
                       await showProgressDialog(context,
                           "Mengambil data customer", step, totalSteps + 1);
@@ -368,14 +358,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
                       await DatabaseHelper.instance.checkSavedCustomers();
                       Navigator.pop(context);
 
-                      // Step 4: Finalisasi
                       await showProgressDialog(context, "Finalisasi data...",
                           totalSteps + 1, totalSteps + 1);
                       await Future.delayed(
-                          const Duration(milliseconds: 500)); // dummy delay
+                          const Duration(milliseconds: 500));
                       Navigator.pop(context);
 
-                      // Reload data ke dropdown
                       await _loadCustomers();
                       await _loadStocks();
 
@@ -517,7 +505,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
                               ),
                             ),
 
-                            // Tombol expand/collapse
                             IconButton(
                               icon: Icon(
                                 _showCustomerDetail
@@ -533,7 +520,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
                           ],
                         ),
 
-                        // Konten detail bisa buka/tutup
                         AnimatedCrossFade(
                           crossFadeState: _showCustomerDetail
                               ? CrossFadeState.showFirst
@@ -542,7 +528,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                           firstChild: LayoutBuilder(
                             builder: (context, constraints) {
                               final isWide = constraints.maxWidth >
-                                  600; // landscape threshold
+                                  600; 
                               final inputWidth = isWide
                                   ? (constraints.maxWidth / 2) - 24
                                   : constraints.maxWidth;
@@ -551,8 +537,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const SizedBox(height: 20),
-
-                                  // --- Customer Info Section ---
                                   Wrap(
                                     spacing: 20,
                                     runSpacing: 12,
@@ -577,162 +561,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
                                   const Divider(height: 32),
 
-                                  // --- Editable Fields Section ---
                                   Wrap(
                                     spacing: 20,
                                     runSpacing: 16,
-                                    children: [
-                                      // _buildInputField(
-                                      //   width: inputWidth,
-                                      //   label: "Penerima",
-                                      //   onChanged: (val) =>
-                                      //       setState(() => _penerima = val),
-                                      // ),
-                                      // _buildInputField(
-                                      //   width: inputWidth,
-                                      //   label: "No. Kontrak",
-                                      //   onChanged: (val) =>
-                                      //       setState(() => _kontrak = val),
-                                      // ),
-                                      // Row(
-                                      //   children: [
-                                      //     Checkbox(
-                                      //       value: isGaransi,
-                                      //       onChanged: (val) => setState(() {
-                                      //         isGaransi = val ?? false;
-                                      //         orderItems.forEach((item) {
-                                      //           item["bonus"] =
-                                      //               isGaransi ? 1 : 0;
-                                      //           if (isGaransi) {
-                                      //             item["subtotal"] = 0;
-                                      //           } else {
-                                      //             final int qty =
-                                      //                 item["qty"] ?? 0;
-                                      //             final double harga =
-                                      //                 (item["harga"] ?? 0)
-                                      //                     .toDouble();
-                                      //             final double discNom =
-                                      //                 (item["discnom"] ?? 0)
-                                      //                     .toDouble();
-                                      //             final double discPct =
-                                      //                 (item["disc1"] ?? 0)
-                                      //                     .toDouble();
-                                      //             bool isBonus =
-                                      //                 (item["bonus"] ?? 0) == 1;
-                                      //             final double subtotal =
-                                      //                 isBonus
-                                      //                     ? 0
-                                      //                     : (qty * harga) -
-                                      //                         discNom -
-                                      //                         ((qty *
-                                      //                                 harga *
-                                      //                                 discPct) /
-                                      //                             100);
-                                      //             item["subtotal"] = subtotal;
-                                      //           }
-                                      //           // print(
-                                      //           //     "order-items: ${jsonEncode(item)}");
-                                      //         });
-                                      //         // orderItems
-                                      //         //     .asMap()
-                                      //         //     .entries
-                                      //         //     .map((entry) {
-                                      //         //   final index = entry.key;
-                                      //         //   final item = entry.value;
-                                      //         //   item["bonus"] = isGaransi;
-                                      //         //   if (isGaransi) {
-                                      //         //     item["subtotal"] = 0;
-                                      //         //   } else {
-                                      //         //     final int qty =
-                                      //         //         item["qty"] ?? 0;
-                                      //         //     final double harga =
-                                      //         //         (item["harga"] ?? 0)
-                                      //         //             .toDouble();
-                                      //         //     final double discNom =
-                                      //         //         (item["discnom"] ?? 0)
-                                      //         //             .toDouble();
-                                      //         //     final double discPct =
-                                      //         //         (item["disc1"] ?? 0)
-                                      //         //             .toDouble();
-                                      //         //     bool isBonus =
-                                      //         //         (item["bonus"] ?? 0) == 1;
-                                      //         //     final double subtotal =
-                                      //         //         isBonus
-                                      //         //             ? 0
-                                      //         //             : (qty * harga) -
-                                      //         //                 discNom -
-                                      //         //                 ((qty *
-                                      //         //                         harga *
-                                      //         //                         discPct) /
-                                      //         //                     100);
-                                      //         //     item["subtotal"] = subtotal;
-                                      //         //   }
-                                      //         //   print(
-                                      //         //       "order-items: ${jsonEncode(item)}");
-                                      //         // });
-                                      //         // print(
-                                      //         //     "order-items: ${jsonEncode(orderItems)}");
-                                      //       }),
-                                      //     ),
-                                      //     const Text("Garansi"),
-                                      //   ],
-                                      // ),
-                                      // if (isGaransi)
-                                      //   _buildInputField(
-                                      //     width: inputWidth,
-                                      //     label: "No. Garansi",
-                                      //     onChanged: (val) => setState(
-                                      //         () => _keteranganGaransi = val),
-                                      //   ),
-                                      // _buildInputField(
-                                      //   width: inputWidth,
-                                      //   label: "Model",
-                                      //   initialValue:
-                                      //       _selectedCustomer?.typeUnit ?? "",
-                                      //   onChanged: (val) => setState(() {
-                                      //     _selectedCustomer = _selectedCustomer!
-                                      //         .copyWith(typeUnit: val);
-                                      //   }),
-                                      // ),
-                                      // _buildInputField(
-                                      //   width: inputWidth,
-                                      //   label: "No. Rangka",
-                                      //   initialValue:
-                                      //       _selectedCustomer?.rangka ?? '',
-                                      //   onChanged: (val) => setState(() {
-                                      //     _selectedCustomer = _selectedCustomer!
-                                      //         .copyWith(rangka: val);
-                                      //   }),
-                                      // ),
-                                      // _buildInputField(
-                                      //   width: inputWidth,
-                                      //   label: "No. Mesin",
-                                      //   initialValue:
-                                      //       _selectedCustomer?.mesin ?? '',
-                                      //   onChanged: (val) => setState(() {
-                                      //     _selectedCustomer = _selectedCustomer!
-                                      //         .copyWith(mesin: val);
-                                      //   }),
-                                      // ),
-                                      // _buildInputField(
-                                      //   width: inputWidth,
-                                      //   label: "No. Seri",
-                                      //   onChanged: (val) =>
-                                      //       setState(() => _noSeri = val),
-                                      // ),
-                                      // _buildInputField(
-                                      //     width: inputWidth,
-                                      //     label: "JK. Mesin",
-                                      //     onChanged: (val) => setState(
-                                      //         () => _jamKerjaMesin = val),
-                                      //     isNumber: true),
-                                      // _buildInputField(
-                                      //   width: inputWidth,
-                                      //   label: "KM Mesin",
-                                      //   onChanged: (val) =>
-                                      //       setState(() => _kmMesin = val),
-                                      //   isNumber: true,
-                                      // ),
+                                    children: [                                      
                                       _buildInputField(
                                         width: isWide
                                             ? constraints.maxWidth
@@ -770,7 +602,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                 selectedItem: _selectedStock,
                 asyncItems: (String filter) async {
                   if (_stocks.isEmpty)
-                    await _loadStocks(); // ambil dari DB jika belum ada
+                    await _loadStocks(); 
                   return _stocks
                       .where((s) =>
                           (s.nama
@@ -826,7 +658,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
                     return;
                   }
                   bool isBonus = isGaransi;
-                  // Isi default
                   _selectedStock = value;
                   stockcodeController.text = value.kode;
                   priceController.text = ((value.harga > 0)
@@ -837,14 +668,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   discountController.text = "0";
                   discountPercentController.text = "0";
 
-                  // print("order-items: ${jsonEncode(orderItems)}");
-
                   showDialog(
                     context: context,
                     builder: (ctx) {
                       return StatefulBuilder(
                         builder: (ctx, setDialogState) {
-                          // Semua parsing diubah ke double agar tidak salah
                           int qty = int.tryParse(qtyController.text) ?? 0;
                           double harga =
                               double.tryParse(priceController.text) ?? 0.0;
@@ -963,7 +791,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                         msg: "Tidak boleh melebihi Sisa Qty",
                                         timeInSecForIosWeb: 5);
                                   } else {
-                                    // Gunakan setState milik halaman utama
                                     setState(() {
                                       orderItems.add({
                                         "stockcode": value.kode,
@@ -1016,7 +843,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
                 },
               ),
               const SizedBox(height: 24),
-              // Tampilkan daftar item yang sudah ditambahkan
               if (orderItems.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 const Text(
@@ -1026,7 +852,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
                 const SizedBox(height: 8),
 
                 if (isLandscape)
-                  // === TAMPILAN TABLE ===
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: DataTable(
@@ -1108,7 +933,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                       discountPercentController
                                                           .text) ??
                                                   0;
-                                              // print("what? $isBonus");
                                               double sub = isBonus
                                                   ? 0
                                                   : (q * h) -
@@ -1340,7 +1164,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
                     ),
                   )
                 else
-                  // === TAMPILAN CARD (seperti sebelumnya) ===
                   Column(
                     children: orderItems.asMap().entries.map((entry) {
                       final index = entry.key;
@@ -1462,7 +1285,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                                     discountPercentController
                                                         .text) ??
                                                 0;
-                                            // print("what? $isBonus");
                                             double sub = isBonus
                                                 ? 0
                                                 : (q * h) -
@@ -1685,7 +1507,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   ),
 
                 const SizedBox(height: 12),
-                // --- GRAND TOTAL ---
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(

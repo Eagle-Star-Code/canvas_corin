@@ -3,8 +3,7 @@ import 'dart:async';
 import 'package:canvas/screens/auth/login.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
-import 'package:shared_preferences/shared_preferences.dart'; // tambahkan ini
-
+import 'package:shared_preferences/shared_preferences.dart'; 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 

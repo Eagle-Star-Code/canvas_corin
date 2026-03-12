@@ -1,4 +1,4 @@
-// Stock Model
+
 class Stock {
   final String kode;
   final String nama;

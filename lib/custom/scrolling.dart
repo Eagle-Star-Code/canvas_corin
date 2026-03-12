@@ -8,8 +8,3 @@ class MyCustomScrollerBehavior extends MaterialScrollBehavior {
         PointerDeviceKind.touch,
       };
 }
-
-// Tanpa ini, ListView, SingleChildScrollView, 
-// dsb mungkin tidak bisa discroll pakai mouse di web/desktop.
-// custom scroll behavior untuk memperbolehkan scroll 
-// dengan mouse dan touchscreen.

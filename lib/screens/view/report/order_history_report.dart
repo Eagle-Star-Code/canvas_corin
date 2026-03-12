@@ -23,7 +23,7 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
     final today = DateTime.now();
     _dariTanggal = today;
     _sampaiTanggal = today;
-    _loadData(); // default load tanpa filter
+    _loadData(); 
   }
 
   void _loadData() {
@@ -36,7 +36,6 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
   }
 
   Future<void> _pilihTanggal(BuildContext context, bool isDari) async {
-    // gunakan context baru dari showDialog agar punya MaterialLocalizations
     final picked = await showDialog<DateTime>(
       context: context,
       builder: (context) => Theme(
@@ -47,7 +46,6 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
               : (_sampaiTanggal ?? DateTime.now()),
           firstDate: DateTime(2023),
           lastDate: DateTime(2100),
-          // hilangkan locale kalau bikin error
         ),
       ),
     );
@@ -79,24 +77,22 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
       ),
       body: Stack(
         children: [
-          // Watermark background
           Positioned.fill(
             child: IgnorePointer(
-              // supaya gak ganggu scroll/tap
               child: Center(
                 child: Opacity(
-                  opacity: 0.1, // transparansi watermark
+                  opacity: 0.1, 
                   child: ColorFiltered(
                     colorFilter: ColorFilter.mode(
                       Colors.white
-                          .withOpacity(0.8), // atur supaya gak ketutup putih
+                          .withOpacity(0.8), 
                       BlendMode.modulate,
                     ),
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         return SizedBox(
                           width:
-                              constraints.maxWidth * 0.4, // kecilin proporsinya
+                              constraints.maxWidth * 0.4,  
                           child: Image.asset(
                             'assets/images/logo.png',
                             fit: BoxFit.contain,
@@ -112,7 +108,6 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
 
           Column(
             children: [
-              // Filter tanggal
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: Row(
@@ -167,8 +162,6 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                   ],
                 ),
               ),
-
-              // Data list
               Expanded(
                 child: FutureBuilder<List<OrderHistory>>(
                   future: _futureOrders,

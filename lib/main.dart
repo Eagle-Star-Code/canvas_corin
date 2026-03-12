@@ -1,4 +1,3 @@
-// ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -16,8 +15,6 @@ import 'package:canvas/screens/view/home_page.dart';
 import 'package:canvas/screens/view/splash_screen.dart';
 import 'package:canvas/services/database_helper.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-
-// Import provider kamu
 import 'package:canvas/providers/order_provider.dart';
 
 void main() async {
@@ -42,7 +39,6 @@ void main() async {
 
   runApp(
     SharedValue.wrapApp(
-      // Bungkus dengan Provider supaya semua widget bisa akses OrderProvider
       MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => OrderProvider()),
@@ -157,9 +153,9 @@ class _SessionValidatorState extends State<SessionValidator> {
       if (response.statusCode == 200) return true;
       if (response.statusCode == 401) return false;
 
-      return true; // untuk error lain, anggap masih login
+      return true;
     } catch (e) {
-      return true; // koneksi error → jangan logout
+      return true; 
     }
   }
 

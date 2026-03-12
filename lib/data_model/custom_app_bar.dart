@@ -15,7 +15,6 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       backgroundColor: Colors.transparent,
       elevation: 0,
-      // automaticallyImplyLeading: false,
       title: Row(
         children: [
           Text(
@@ -29,10 +28,6 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         ],
       ),
       actions: [
-        // IconButton(
-        //   onPressed: onLogout ?? () {}, // fallback kosong
-        //   icon: Icon(Icons.logout, color: MyTheme.medium_grey),
-        // ),
       ],
     );
   }

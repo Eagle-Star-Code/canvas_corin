@@ -57,7 +57,6 @@ class _StockReportPageState extends State<StockReportPage> {
                 ? const Center(child: Text("Data stok kosong."))
                 : SafeArea(
                     child: Stack(children: [
-                      // Gambar marker di belakang
                       Positioned.fill(
                         child: Center(
                           child: Opacity(
@@ -66,7 +65,7 @@ class _StockReportPageState extends State<StockReportPage> {
                               builder: (context, constraints) {
                                 return SizedBox(
                                   width: constraints.maxWidth *
-                                      0.4, // 40% dari lebar layar
+                                      0.4, 
                                   child: Image.asset(
                                     'assets/images/logo.png',
                                     fit: BoxFit.contain,
@@ -77,8 +76,6 @@ class _StockReportPageState extends State<StockReportPage> {
                           ),
                         ),
                       ),
-
-                      // Konten utama
                       Padding(
                         padding: const EdgeInsets.all(16.0),
                         child: Column(
@@ -93,8 +90,6 @@ class _StockReportPageState extends State<StockReportPage> {
                               ),
                             ),
                             const SizedBox(height: 36),
-
-                            // Search Bar
                             TextField(
                               onChanged: _filterStocks,
                               decoration: InputDecoration(
@@ -119,8 +114,6 @@ class _StockReportPageState extends State<StockReportPage> {
                             ),
 
                             const SizedBox(height: 20),
-
-                            // Header
                             Container(
                               padding: const EdgeInsets.symmetric(
                                   vertical: 12, horizontal: 16),
@@ -154,8 +147,6 @@ class _StockReportPageState extends State<StockReportPage> {
                             ),
 
                             const SizedBox(height: 8),
-
-                            // Data List
                             Expanded(
                               child: _filteredStocks.isEmpty
                                   ? const Center(

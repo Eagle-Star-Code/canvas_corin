@@ -90,8 +90,8 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
     final kodeBaru = generateCustomerCode();
     data['kode'] = kodeBaru;
 
-    print("Kode Pelanggan Baru: $kodeBaru"); // debugging
-    print("Kode Pelanggan Baru: $data"); // debugging
+    print("Kode Pelanggan Baru: $kodeBaru");
+    print("Kode Pelanggan Baru: $data");
     final result = await DatabaseHelper.addCustomer(data);
 
     setState(() => _isSubmitting = false);
@@ -162,7 +162,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
         controller: _controllers[key],
         maxLines: multiline ? null : 1,
         decoration: InputDecoration(
-          labelText: label ?? key, // ← kalau ada label custom, pakai itu
+          labelText: label ?? key,
           labelStyle:
               const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
           filled: true,
@@ -260,7 +260,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
     return Center(
       child: SizedBox(
         width:
-            isWide ? screenWidth * 0.4 : double.infinity, // 40% di layar lebar
+            isWide ? screenWidth * 0.4 : double.infinity, 
         child: ElevatedButton.icon(
           onPressed: _isSubmitting ? null : _submit,
           icon: _isSubmitting
@@ -306,16 +306,15 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
       body: SafeArea(
         child: Stack(
           children: [
-            // Watermark di tengah layar
             Positioned.fill(
               child: Center(
                 child: Opacity(
-                  opacity: 0.2, // transparansi lebih lembut
+                  opacity: 0.2, 
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       return SizedBox(
                         width: constraints.maxWidth *
-                            0.4, // lebih kecil agar elegan
+                            0.4, 
                         child: Image.asset(
                           'assets/images/logo.png',
                           fit: BoxFit.contain,
@@ -326,8 +325,6 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                 ),
               ),
             ),
-
-            // Konten utama
             SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -344,7 +341,6 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 36),
-                  // if (_salesCode != null && _salesCode!.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
                     child: Text(

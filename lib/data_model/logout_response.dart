@@ -1,6 +1,3 @@
-// To parse this JSON data, do
-//
-//     final logoutResponse = logoutResponseFromJson(jsonString);
 
 import 'dart:convert';
 

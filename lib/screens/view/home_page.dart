@@ -183,10 +183,8 @@ class _HomePageState extends State<HomePage> {
         body: isLandscape
             ? Row(
                 children: [
-                  // sidebar
                   _buildSidebar(),
                   const VerticalDivider(thickness: 1, width: 1),
-                  // konten + wifi
                   Expanded(
                     child: Stack(
                       children: [
@@ -219,7 +217,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// sidebar khusus landscape
   Widget _buildSidebar() {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -276,7 +273,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// bottom nav khusus portrait
   Widget _buildBottomNav() {
     return Container(
       decoration: BoxDecoration(

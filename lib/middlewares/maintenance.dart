@@ -45,7 +45,6 @@ class MaintenanceMiddleware extends Middleware {
         }
       }
     } on Exception {
-      // TODO
     }
     return true;
   }

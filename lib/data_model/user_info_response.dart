@@ -1,6 +1,3 @@
-// To parse this JSON data, do
-//
-//     final userInfoResponse = userInfoResponseFromJson(jsonString);
 
 import 'dart:convert';
 
