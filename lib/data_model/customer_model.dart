@@ -9,6 +9,7 @@ class CustomerModel {
   final String kota;
   final String provinsi;
   final String kecamatan;
+  final String kelurahan;
   final String alamat;
   final String? alamat2;
   final String alamatGudang;
@@ -32,6 +33,7 @@ class CustomerModel {
     required this.kota,
     required this.provinsi,
     required this.kecamatan,
+    required this.kelurahan,
     required this.alamat,
     this.alamat2,
     required this.alamatGudang,
@@ -57,6 +59,7 @@ class CustomerModel {
       kota: (json['kota'] ?? '').toString().trim(),
       provinsi: (json['provinsi'] ?? '').toString().trim(),
       kecamatan: (json['kecamatan'] ?? '').toString().trim(),
+      kelurahan: (json['kelurahan'] ?? '').toString().trim(),
       alamat: (json['alamat'] ?? '').toString().trim(),
       alamat2: json['alamat2']?.toString().trim(),
       alamatGudang: (json['alamatgudang'] ?? '').toString().trim(),
@@ -83,6 +86,7 @@ class CustomerModel {
       'kota': kota,
       'provinsi': provinsi,
       'kecamatan': kecamatan,
+      'kelurahan': kelurahan,
       'alamat': alamat,
       'alamat2': alamat2,
       'alamatgudang': alamatGudang,
@@ -109,6 +113,7 @@ class CustomerModel {
       kota: (map['kota'] ?? '').toString(),
       provinsi: (map['provinsi'] ?? '').toString(),
       kecamatan: (map['kecamatan'] ?? '').toString(),
+      kelurahan: (map['kelurahan'] ?? '').toString(),
       alamat: (map['alamat'] ?? '').toString(),
       alamat2: map['alamat2']?.toString(),
       alamatGudang: (map['alamatgudang'] ?? '').toString(),
@@ -134,6 +139,7 @@ class CustomerModel {
     String? kota,
     String? provinsi,
     String? kecamatan,
+    String? kelurahan,
     String? alamat,
     String? alamat2,
     String? alamatGudang,
@@ -157,6 +163,7 @@ class CustomerModel {
       kota: kota ?? this.kota,
       provinsi: provinsi ?? this.provinsi,
       kecamatan: kecamatan ?? this.kecamatan,
+      kelurahan: kelurahan ?? this.kelurahan,
       alamat: alamat ?? this.alamat,
       alamat2: alamat2 ?? this.alamat2,
       alamatGudang: alamatGudang ?? this.alamatGudang,
@@ -175,3 +182,4 @@ class CustomerModel {
 
   String toJson() => jsonEncode(toMap());
 }
+       

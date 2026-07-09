@@ -271,7 +271,7 @@ void _hidePrintingDialog() {
     bluetooth.printCustom("User Cetak : ${order['salesman']}", 0, 0);
     await Future.delayed(const Duration(milliseconds: 100));
 
-    bluetooth.printCustom("Apk Ver : S.6.0.7-p", 0, 0);
+    bluetooth.printCustom("Apk Ver : S.6.0.8-p", 0, 0);
     await Future.delayed(const Duration(milliseconds: 100));
 
     bluetooth.printCustom(now, 0, 0);
@@ -425,7 +425,7 @@ void _showMessage(String msg) {
                                     const Divider(),
                                     Text(
                                         "User Cetak : ${_orderDetail!['salesman']}"),
-                                    const Text("Apk Ver : S.6.0.7-p"),
+                                    const Text("Apk Ver : S.6.0.8-p"),
                                     const SizedBox(height: 18),
                                     Align(
                                       alignment: Alignment.center,

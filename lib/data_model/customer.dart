@@ -7,6 +7,7 @@ class Customer {
   final String kota;
   final String provinsi;
   final String kecamatan;
+  final String kelurahan;
   final String alamat;
   final String alamatGudang;
   final String nik;
@@ -22,6 +23,7 @@ class Customer {
       required this.kota,
       required this.provinsi,
       required this.kecamatan,
+      required this.kelurahan,
       required this.alamat,
       required this.alamatGudang,
       required this.nik,
@@ -38,6 +40,7 @@ class Customer {
       kota: (json['kota'] ?? '').toString().trim(),
       provinsi: (json['provinsi'] ?? '').toString().trim(),
       kecamatan: (json['kecamatan'] ?? '').toString().trim(),
+      kelurahan: (json['kelurahan'] ?? '').toString().trim(),
       alamat: (json['alamat'] ?? '').toString().trim(),
       alamatGudang: (json['alamatgudang'] ?? '').toString().trim(),
       nik: (json['nik'] ?? '').toString().trim(),
@@ -56,6 +59,7 @@ class Customer {
       'kota': kota,
       'provinsi': provinsi,
       'kecamatan': kecamatan,
+      'kelurahan': kelurahan,
       'alamat': alamat,
       'alamatgudang': alamatGudang,
       'nik': nik,
@@ -74,6 +78,7 @@ class Customer {
       kota: (map['kota'] ?? '').toString(),
       provinsi: (map['provinsi'] ?? '').toString(),
       kecamatan: (map['kecamatan'] ?? '').toString(),
+      kelurahan: (map['kelurahan'] ?? '').toString(),
       alamat: (map['alamat'] ?? '').toString(),
       alamatGudang: (map['alamatgudang'] ?? '').toString(),
       nik: (map['nik'] ?? '').toString(),

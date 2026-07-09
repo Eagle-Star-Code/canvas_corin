@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:canvas/data_model/customer.dart';
 import 'package:canvas/screens/view/home_page.dart';
 import 'package:canvas/services/database_helper.dart';
 import 'package:canvas/data_model/province.dart';
 import 'package:canvas/data_model/city.dart';
+import 'package:canvas/data_model/district.dart';
+import 'package:canvas/data_model/village.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AddCustomerPage extends StatefulWidget {
@@ -26,56 +28,177 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
     'alamat2': TextEditingController(),
     'alamatgudang': TextEditingController(),
     'kecamatan': TextEditingController(),
+    'kelurahan': TextEditingController(),
     'type_unit': TextEditingController(),
     'rangka': TextEditingController(),
     'mesin': TextEditingController(),
   };
 
-  final TextEditingController _searchController = TextEditingController();
   Province? _selectedProvince;
   City? _selectedCity;
+  District? _selectedDistrict;
+  Village? _selectedVillage;
   List<Province> _provinces = [];
-  List<City> _allCities = [];
   List<City> _filteredCities = [];
+  List<District> _districts = [];
+  List<Village> _filteredVillages = [];
   String? _salesCode;
+  String? _customerCode;
+  bool _isFetchingCode = false;
+  String? _customerCodeError;
+  String? _lastCustomerCodeProvince;
+  String? _lastCustomerCodeCity;
   bool _loading = false;
+  bool _isLoadingMasters = false;
+  bool _noVillageForDistrict = false;
 
   bool _isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
-    _loadProvinceCity();
+    _refreshMasterData();
     _loadSalesCode();
   }
 
+  // Cascade: buka form → provinsi saja. Kota, kecamatan, kelurahan di-query
+  // hanya setelah pilihan di atasnya dibuat.
   Future<void> _loadProvinceCity() async {
-    final db = DatabaseHelper();
-    final provinces = await db.getProvinces();
-    final cities = await db.getCities();
+    final provinces = await DatabaseHelper().getProvinces();
+    if (!mounted) return;
     setState(() {
       _provinces = provinces;
-      _allCities = cities;
+      _isLoadingMasters = false;
     });
   }
 
-  void _filterCitiesByProvince(String provinceName) {
-    _searchController.clear();
-    final filtered = _allCities
-        .where((city) =>
-            city.province?.toLowerCase() == provinceName.toLowerCase())
-        .toList();
+  // Kota dipilih → muat kecamatan milik kota itu saja (filter pakai KODE kota).
+  Future<void> _loadDistrictsByCity(String cityCode) async {
+    if (cityCode.isEmpty) return;
+    final districts = await DatabaseHelper().getDistrictsByCity(cityCode);
+    if (!mounted) return;
+    setState(() {
+      _districts = districts;
+    });
+  }
+
+  // Reset semua pilihan di bawah kota. Dipanggil di dalam setState saat
+  // provinsi/kota berubah supaya kecamatan & kelurahan lama tidak nyangkut.
+  void _resetBelowCity() {
+    _selectedDistrict = null;
+    _selectedVillage = null;
+    _districts = [];
+    _filteredVillages = [];
+    _controllers['kecamatan']?.clear();
+    _controllers['kelurahan']?.clear();
+    _noVillageForDistrict = false;
+  }
+
+  // Kota dipilih → reset cascade bawahnya, muat kecamatan kota itu, ambil kode.
+  void _handleCitySelected(City city) {
+    setState(() {
+      _selectedCity = city;
+      _resetBelowCity();
+    });
+    _loadDistrictsByCity(city.code ?? '');
+    _fetchCustomerCodeIfReady();
+  }
+
+  Future<void> _filterCitiesByProvince(String provinceCode) async {
+    // Reset kota + cascade SINKRON (sebelum await) supaya saat rebuild akibat
+    // ganti provinsi, _selectedCity sudah null → dropdown kota tidak menunjuk
+    // item lama yang sudah tidak ada di daftar baru.
+    setState(() {
+      _filteredCities = [];
+      _selectedCity = null;
+      _customerCode = null;
+      _customerCodeError = null;
+      _lastCustomerCodeProvince = null;
+      _lastCustomerCodeCity = null;
+      _resetBelowCity();
+    });
+
+    final filtered = await DatabaseHelper().getCitiesByProvince(provinceCode);
+    if (!mounted) return;
     setState(() {
       _filteredCities = filtered;
-      _selectedCity = null;
     });
+  }
+
+  Future<void> _refreshMasterData() async {
+    if (!mounted) return;
+    setState(() => _isLoadingMasters = true);
+
+    await _loadProvinceCity();
+
+    final hasLocalMasterData = _provinces.isNotEmpty;
+
+    if (hasLocalMasterData) {
+      if (!mounted) return;
+      setState(() => _isLoadingMasters = false);
+      return;
+    }
+
+    await DatabaseHelper.instance.fetchAndStoreProvinces();
+    await DatabaseHelper.instance.fetchAndStoreCities();
+    await DatabaseHelper.instance.fetchAndStoreDistricts();
+    await DatabaseHelper.instance.fetchAndStoreVillages();
+    await _loadProvinceCity();
+  }
+
+  Future<void> _fetchCustomerCodeIfReady() async {
+    if (_selectedProvince == null || _selectedCity == null) return;
+
+    final provinceName = _selectedProvince?.name?.trim() ?? '';
+    final cityName = _selectedCity?.name?.trim() ?? '';
+    if (provinceName.isEmpty || cityName.isEmpty) return;
+
+    if (provinceName == _lastCustomerCodeProvince &&
+        cityName == _lastCustomerCodeCity &&
+        _customerCode != null) {
+      return;
+    }
+
+    setState(() {
+      _isFetchingCode = true;
+      _customerCodeError = null;
+      _customerCode = null;
+    });
+
+    final code = await DatabaseHelper.instance.fetchCustomerCode(
+      provinceName,
+      cityName,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _isFetchingCode = false;
+      _customerCode = code;
+      _lastCustomerCodeProvince = provinceName;
+      _lastCustomerCodeCity = cityName;
+      if (code == null || code.isEmpty) {
+        _customerCodeError = 'Gagal mengambil kode customer. Coba ulang.';
+      }
+    });
+  }
+
+  // Normalisasi nomor telepon ke format +62 (buang 0 / 62 di depan).
+  String _formatPhone(String raw) {
+    var digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.startsWith('62')) digits = digits.substring(2);
+    digits = digits.replaceFirst(RegExp(r'^0+'), '');
+    if (digits.isEmpty) return '';
+    return '+62$digits';
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate() ||
         _selectedProvince == null ||
-        _selectedCity == null) {
-      _showError("Provinsi dan Kota wajib dipilih");
+        _selectedCity == null ||
+        _selectedDistrict == null ||
+        _selectedVillage == null) {
+      _showError("Provinsi, Kota, Kecamatan, Kelurahan, dan Alamat wajib diisi.");
       return;
     }
 
@@ -84,14 +207,28 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
     final data = _controllers
         .map((key, controller) => MapEntry(key, controller.text.trim()));
 
-    data['provinsi'] = _selectedProvince?.name ?? '';
-    data['kota'] = _selectedCity?.name ?? '';
-    data['nama'] = data['custname'] ?? '';
-    final kodeBaru = generateCustomerCode();
-    data['kode'] = kodeBaru;
+    data['provinsi'] = _selectedProvince?.code ?? '';
+    data['kota'] = _selectedCity?.code ?? '';
+    data['kecamatan'] = _selectedDistrict?.code ?? '';
+    data['kelurahan'] = _selectedVillage?.code ?? '';
+    data['nama'] = data['nama'] ?? '';
 
-    print("Kode Pelanggan Baru: $kodeBaru");
-    print("Kode Pelanggan Baru: $data");
+    // Kirim nomor dengan awalan +62.
+    data['telepon'] = _formatPhone(data['telepon'] ?? '');
+    data['telepon2'] = _formatPhone(data['telepon2'] ?? '');
+    data['nohp'] = _formatPhone(data['nohp'] ?? '');
+
+    if (_customerCode == null || _customerCode!.isEmpty) {
+      setState(() => _isSubmitting = false);
+      _showError(
+          "Kode customer belum tersedia. Pastikan provinsi dan kota sudah dipilih.");
+      return;
+    }
+
+    data['kode'] = _customerCode!;
+
+    print("Kode Pelanggan Baru: ${data['kode']}"); // debugging
+    print("Data Pelanggan: $data"); // debugging
     final result = await DatabaseHelper.addCustomer(data);
 
     setState(() => _isSubmitting = false);
@@ -129,23 +266,18 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
         .instance
         .fetchAndStoreCities()
         .then((b) => DatabaseHelper.instance
-            .checkSavedStocks()
-            .then((c) => _loadProvinceCity().then((d) {
-                  Fluttertoast.showToast(
-                      msg: "Data berhasil diperbarui.", timeInSecForIosWeb: 5);
-                  setState(() {
-                    _loading = false;
-                  });
-                }))));
-  }
-
-  String generateCustomerCode() {
-    final now = DateTime.now();
-    final formatted =
-        "${now.year.toString().substring(2)}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}"
-        "${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}${now.second.toString().padLeft(2, '0')}";
-
-    return "${_salesCode ?? 'UNKNOWN'}-$formatted";
+            .fetchAndStoreDistricts()
+            .then((c) => DatabaseHelper.instance
+                .fetchAndStoreVillages()
+                .then((d) => DatabaseHelper.instance
+                    .checkSavedStocks()
+                    .then((e) => _loadProvinceCity().then((f) {
+                          Fluttertoast.showToast(
+                              msg: "Data berhasil diperbarui.", timeInSecForIosWeb: 5);
+                          setState(() {
+                            _loading = false;
+                          });
+                        }))))));
   }
 
   void _showError(String message) {
@@ -155,14 +287,25 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
     );
   }
 
-  Widget _buildTextField(String key, {String? label, bool multiline = false}) {
+  Widget _buildTextField(String key,
+      {String? label,
+      bool multiline = false,
+      bool numeric = false,
+      bool phone = false}) {
+    final onlyDigits = numeric || phone;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: TextFormField(
         controller: _controllers[key],
         maxLines: multiline ? null : 1,
+        keyboardType: phone
+            ? TextInputType.phone
+            : (numeric ? TextInputType.number : TextInputType.text),
+        inputFormatters:
+            onlyDigits ? [FilteringTextInputFormatter.digitsOnly] : null,
         decoration: InputDecoration(
-          labelText: label ?? key,
+          labelText: label ?? key, // ← kalau ada label custom, pakai itu
+          prefixText: phone ? '+62 ' : null,
           labelStyle:
               const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
           filled: true,
@@ -180,7 +323,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
         ),
         validator: (value) {
           if ((value == null || value.isEmpty) &&
-              ['telepon', 'alamat', 'kecamatan'].contains(key)) {
+              ['nik', 'telepon', 'alamat'].contains(key)) {
             return 'Wajib diisi';
           }
           return null;
@@ -189,10 +332,139 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
     );
   }
 
+  Future<void> _filterVillagesByDistrict(String districtCode) async {
+    final filtered =
+        await DatabaseHelper().getVillagesByDistrict(districtCode);
+    if (!mounted) return;
+    setState(() {
+      _filteredVillages = filtered;
+      _selectedVillage = null;
+      _controllers['kelurahan']?.clear();
+      _noVillageForDistrict = filtered.isEmpty;
+    });
+    if (filtered.isEmpty) {
+      _showError(
+          'Hubungi admin untuk tambah kelurahan, karena kelurahan belum terdaftar');
+    }
+  }
+
+  void _handleDistrictSelection(String? value) {
+    if (value == null || value.isEmpty) {
+      setState(() {
+        _selectedDistrict = null;
+        _selectedVillage = null;
+        _filteredVillages = [];
+        _controllers['kecamatan']?.clear();
+        _controllers['kelurahan']?.clear();
+        _noVillageForDistrict = false;
+      });
+      return;
+    }
+
+    final selectedDistrict = _districts.firstWhere(
+      (district) => district.name == value,
+      orElse: () => District(name: value),
+    );
+
+    setState(() {
+      _selectedDistrict = selectedDistrict;
+      _controllers['kecamatan']?.text = value;
+    });
+    _filterVillagesByDistrict(selectedDistrict.code ?? '');
+  }
+
+  void _handleVillageSelection(String? value) {
+    if (value == null || value.isEmpty) {
+      setState(() {
+        _selectedVillage = null;
+        _controllers['kelurahan']?.clear();
+      });
+      return;
+    }
+
+    final selectedVillage = _filteredVillages.firstWhere(
+      (village) => village.name == value,
+      orElse: () => Village(name: value),
+    );
+
+    setState(() {
+      _selectedVillage = selectedVillage;
+      _controllers['kelurahan']?.text = value;
+    });
+  }
+
+  Widget _buildDistrictVillageDropdown() {
+    return Column(
+      children: [
+        DropdownButtonFormField<String>(
+          value: _selectedDistrict?.name,
+          decoration: InputDecoration(
+            labelText: 'Pilih kecamatan',
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          items: _districts.map((district) {
+            return DropdownMenuItem(
+              value: district.name,
+              child: Text(district.name ?? ''),
+            );
+          }).toList(),
+          onChanged: _handleDistrictSelection,
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Kecamatan wajib dipilih';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 16),
+        DropdownButtonFormField<String>(
+          value: _selectedVillage?.name,
+          decoration: InputDecoration(
+            labelText: 'Pilih kelurahan',
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          items: _filteredVillages.map((village) {
+            return DropdownMenuItem(
+              value: village.name,
+              child: Text(village.name ?? ''),
+            );
+          }).toList(),
+          onChanged: _handleVillageSelection,
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Kelurahan wajib dipilih';
+            }
+            return null;
+          },
+        ),
+        if (_noVillageForDistrict)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Hubungi admin untuk tambah kelurahan, karena kelurahan belum terdaftar',
+                style: TextStyle(fontSize: 13, color: Color(0xffFB0202)),
+              ),
+            ),
+          ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
   Widget _buildProvinceCityDropdown() {
     return Column(
       children: [
-        DropdownButtonFormField<Province>(
+        DropdownButtonFormField<String>(
           isExpanded: true,
           decoration: InputDecoration(
             labelText: 'pilih provinsi',
@@ -202,50 +474,82 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                 const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
-          value: _selectedProvince,
-          items: _provinces.map((province) {
-            return DropdownMenuItem(
-              value: province,
-              child: Text(province.name ?? ''),
-            );
-          }).toList(),
+          value: _selectedProvince?.name,
+          items: [
+            if (_isLoadingMasters)
+              const DropdownMenuItem<String>(
+                value: '__loading__',
+                child: Text('Memuat data provinsi...'),
+              )
+            else if (_provinces.isEmpty)
+              const DropdownMenuItem<String>(
+                value: '__empty__',
+                child: Text('Tidak ada data provinsi'),
+              )
+            else
+              ..._provinces.map((province) {
+                return DropdownMenuItem<String>(
+                  value: province.name,
+                  child: Text(province.name ?? ''),
+                );
+              }),
+          ],
           onChanged: (value) {
-            if (value != null) {
-              setState(() => _selectedProvince = value);
-              _filterCitiesByProvince(value.name ?? '');
+            if (value == null || value == '__loading__' || value == '__empty__') {
+              return;
             }
+
+            final selectedProvince = _provinces.firstWhere(
+              (province) => province.name == value,
+              orElse: () => Province(name: value),
+            );
+
+            setState(() => _selectedProvince = selectedProvince);
+            _filterCitiesByProvince(selectedProvince.code ?? '');
+          },
+          validator: (value) {
+            if (value == null ||
+                value.isEmpty ||
+                value == '__loading__' ||
+                value == '__empty__') {
+              return 'Provinsi wajib dipilih';
+            }
+            return null;
           },
         ),
         const SizedBox(height: 16),
-        Autocomplete<City>(
-          key: ValueKey(_selectedProvince?.name ?? 'no_province'),
-          displayStringForOption: (city) => city.name ?? '',
-          optionsBuilder: (textEditingValue) {
-            if (textEditingValue.text == '') return _filteredCities;
-            return _filteredCities.where((city) => (city.name ?? '')
-                .toLowerCase()
-                .contains(textEditingValue.text.toLowerCase()));
-          },
-          onSelected: (City selection) {
-            setState(() => _selectedCity = selection);
-          },
-          fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
-            _searchController.text = _selectedCity?.name ?? '';
-            return TextField(
-              controller: controller,
-              focusNode: focusNode,
-              enabled: _selectedProvince != null,
-              decoration: InputDecoration(
-                labelText: 'Cari kota',
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
+        DropdownButtonFormField<String>(
+          isExpanded: true,
+          value: _selectedCity?.name,
+          decoration: InputDecoration(
+            labelText: 'Pilih kota',
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          items: _filteredCities.map((city) {
+            return DropdownMenuItem<String>(
+              value: city.name,
+              child: Text(city.name ?? ''),
             );
+          }).toList(),
+          onChanged: _selectedProvince == null
+              ? null
+              : (value) {
+                  if (value == null) return;
+                  final city = _filteredCities.firstWhere(
+                    (c) => c.name == value,
+                    orElse: () => City(name: value),
+                  );
+                  _handleCitySelected(city);
+                },
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Kota wajib dipilih';
+            }
+            return null;
           },
         ),
         const SizedBox(height: 16),
@@ -260,7 +564,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
     return Center(
       child: SizedBox(
         width:
-            isWide ? screenWidth * 0.4 : double.infinity, 
+            isWide ? screenWidth * 0.4 : double.infinity, // 40% di layar lebar
         child: ElevatedButton.icon(
           onPressed: _isSubmitting ? null : _submit,
           icon: _isSubmitting
@@ -306,15 +610,16 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
       body: SafeArea(
         child: Stack(
           children: [
+            // Watermark di tengah layar
             Positioned.fill(
               child: Center(
                 child: Opacity(
-                  opacity: 0.2, 
+                  opacity: 0.2, // transparansi lebih lembut
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       return SizedBox(
                         width: constraints.maxWidth *
-                            0.4, 
+                            0.4, // lebih kecil agar elegan
                         child: Image.asset(
                           'assets/images/logo.png',
                           fit: BoxFit.contain,
@@ -325,6 +630,8 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                 ),
               ),
             ),
+
+            // Konten utama
             SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -341,16 +648,33 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 36),
-                  Padding(
+                  // if (_salesCode != null && _salesCode!.isNotEmpty)
+                          Padding(
                     padding: const EdgeInsets.only(bottom: 16),
-                    child: Text(
-                      "Kode: ${generateCustomerCode()}",
-                      textAlign: TextAlign.left,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w400,
-                        color: Colors.black,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "Kode: ${_isFetchingCode ? 'Mengambil kode...' : (_customerCode ?? 'Pilih provinsi dan kota untuk generate kode')}",
+                          textAlign: TextAlign.left,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w400,
+                            color: Colors.black,
+                          ),
+                        ),
+                        if (_customerCodeError != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              _customerCodeError!,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Color(0xffFB0202),
+                              ),
+                            ),
+                          )
+                      ],
                     ),
                   ),
                   Form(
@@ -363,15 +687,17 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                                   child: Column(
                                     children: [
                                       _buildTextField('nik',
-                                          label: 'NIK (Optional)'),
+                                          label: 'NIK'),
                                       _buildTextField('nama',
                                           label: 'Nama Customer'),
                                       _buildTextField('telepon',
-                                          label: 'Telepon'),
+                                          label: 'Telepon', phone: true),
                                       _buildTextField('telepon2',
-                                          label: 'Telepon 2 (Optional)'),
+                                          label: 'Telepon 2 (Optional)',
+                                          phone: true),
                                       _buildTextField('nohp',
-                                          label: 'No. HP (Optional)'),
+                                          label: 'No. HP (Optional)',
+                                          phone: true),
                                       _buildTextField('type_unit',
                                           label: 'Tipe Unit (Optional)'),
                                       _buildTextField('rangka',
@@ -384,8 +710,7 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                                   child: Column(
                                     children: [
                                       _buildProvinceCityDropdown(),
-                                      _buildTextField('kecamatan',
-                                          label: 'Kecamatan'),
+                                      _buildDistrictVillageDropdown(),
                                       _buildTextField('alamat',
                                           label: 'Alamat'),
                                       _buildTextField('alamat2',
@@ -404,16 +729,16 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                _buildTextField('nik', label: 'NIK (Optional)'),
+                                _buildTextField('nik', label: 'NIK', numeric: true),
                                 _buildTextField('nama', label: 'Nama Customer'),
-                                _buildTextField('telepon', label: 'Telepon'),
+                                _buildTextField('telepon',
+                                    label: 'Telepon', phone: true),
                                 _buildTextField('telepon2',
-                                    label: 'Telepon 2 (Optional)'),
+                                    label: 'Telepon 2 (Optional)', phone: true),
                                 _buildTextField('nohp',
-                                    label: 'No. HP (Optional)'),
+                                    label: 'No. HP (Optional)', phone: true),
                                 _buildProvinceCityDropdown(),
-                                _buildTextField('kecamatan',
-                                    label: 'Kecamatan'),
+                                _buildDistrictVillageDropdown(),
                                 _buildTextField('alamat', label: 'Alamat'),
                                 _buildTextField('alamat2',
                                     label: 'Alamat 2 (Optional)'),

@@ -24,9 +24,10 @@ class Login extends StatefulWidget {
 }
 
 class _LoginState extends State<Login> {
-  String _login_by = "email"; 
+  String _login_by = "email"; //phone or email
   String initialCountry = 'US';
 
+  // PhoneNumber phoneCode = PhoneNumber(isoCode: 'US', dialCode: "+1");
   var countries_code = <String?>[];
 
   TextEditingController _emailController = TextEditingController();
@@ -35,6 +36,7 @@ class _LoginState extends State<Login> {
 
   @override
   void initState() {
+    //on Splash Screen hide statusbar
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
         overlays: [SystemUiOverlay.bottom]);
     super.initState();
@@ -62,6 +64,7 @@ class _LoginState extends State<Login> {
 
   @override
   void dispose() {
+    //before going to other screen show statusbar
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
         overlays: [SystemUiOverlay.top, SystemUiOverlay.bottom]);
     super.dispose();
@@ -78,18 +81,24 @@ class _LoginState extends State<Login> {
 
     var email = _emailController.text.trim();
     var password = _passwordController.text;
-    print("Login with: $email, $password, by $_login_by");
+
+    // ...lanjutan proses login seperti sebelumnya
 
     if (_login_by == 'email' && email.isEmpty) {
       Loading.close();
       ToastComponent.showDialog(context, "Enter email");
       return;
-    } 
+    } else if (password.isEmpty) {
+      Loading.close();
+      ToastComponent.showDialog(context, "Enter password");
+      return;
+    }
 
     var loginResponse = await AuthRepository()
         .getLoginResponse(email, password, _login_by, "android");
     print(loginResponse.toJson());
 
+    // empty temp user id after logged in
     temp_user_id.$ = "";
     temp_user_id.save();
 
@@ -115,74 +124,81 @@ class _LoginState extends State<Login> {
     print("Salescode user saat login: $salesCode");
     await prefs.setString('salescode', salesCode);
 
+// Cek apakah user tidak null sebelum akses properti
     if (loginResponse.user != null) {
       await prefs.setString('email', loginResponse.user!.email ?? "");
       await prefs.setString('user_name', userName);
 
       await prefs.setBool('is_logged_in', true);
     } else {
-      await prefs.setString('email', ""); 
+      await prefs.setString('email', ""); // fallback kosong
       print("Peringatan: User null pada response login.");
     }
 
     int step = 0;
-    int totalSteps = 4;
+    int totalSteps = 6;
 
     try {
-      step++;
-      await showProgressDialog(
-          context, "Memeriksa data kota", step, totalSteps + 1);
-      bool hasCities = await DatabaseHelper.instance.checkSavedCities();
-      Navigator.pop(context);
-
-      if (!hasCities) {
+        // Step 1: Kota — fetchAndStore sudah cek `modified`, hanya update kalau beda
+        step++;
         await showProgressDialog(
-            context, "Mengambil data kota", step, totalSteps + 1);
+          context, "Mengambil data kota", step, totalSteps + 1);
         await DatabaseHelper.instance.fetchAndStoreCities();
         Navigator.pop(context);
-      }
 
-      step++;
-      await showProgressDialog(
-          context, "Memeriksa data provinsi", step, totalSteps + 1);
-      bool hasProvinces = await DatabaseHelper.instance.checkSavedProvinces();
-      Navigator.pop(context);
-
-      if (!hasProvinces) {
+        // Step 2: Provinsi — hanya di-download ulang kalau `modified` berubah
+        step++;
         await showProgressDialog(
-            context, "Mengambil data provinsi", step, totalSteps + 1);
+          context, "Mengambil data provinsi", step, totalSteps + 1);
         await DatabaseHelper.instance.fetchAndStoreProvinces();
         Navigator.pop(context);
-      }
 
-      step++;
-      await showProgressDialog(
+        // Step 3: Kecamatan
+        step++;
+        await showProgressDialog(
+          context, "Mengambil data kecamatan", step, totalSteps + 1);
+        await DatabaseHelper.instance.fetchAndStoreDistricts();
+        Navigator.pop(context);
+
+        // Step 4: Kelurahan
+        step++;
+        await showProgressDialog(
+          context, "Mengambil data kelurahan", step, totalSteps + 1);
+        await DatabaseHelper.instance.fetchAndStoreVillages();
+        Navigator.pop(context);
+
+        // Step 5: Stok
+        step++;
+        await showProgressDialog(
           context, "Mengambil data stok", step, totalSteps + 1);
-      await DatabaseHelper.instance.fetchAndStoreStocks();
-      await DatabaseHelper.instance.checkSavedStocks();
-      Navigator.pop(context);
+        await DatabaseHelper.instance.fetchAndStoreStocks();
+        await DatabaseHelper.instance.checkSavedStocks();
+        Navigator.pop(context);
 
-      step++;
-      await showProgressDialog(
+        // Step 6: Customer
+        step++;
+        await showProgressDialog(
           context, "Mengambil data customer", step, totalSteps + 1);
-      await DatabaseHelper.instance.fetchAndStoreCustomers();
-      await DatabaseHelper.instance.checkSavedCustomers();
-      Navigator.pop(context);
+        await DatabaseHelper.instance.fetchAndStoreCustomers();
+        await DatabaseHelper.instance.checkSavedCustomers();
+        Navigator.pop(context);
 
+      // Step 5: Finalisasi → 100%
       await showProgressDialog(
           context, "Finalisasi data...", totalSteps + 1, totalSteps + 1);
       await Future.delayed(
-          const Duration(milliseconds: 500)); 
+          const Duration(milliseconds: 500)); // dummy finalisasi
       Navigator.pop(context);
 
       print("Semua data berhasil diambil dan disimpan.");
     } catch (e) {
-      Navigator.pop(context); 
+      Navigator.pop(context); // Tutup dialog jika error
       Loading.close();
       ToastComponent.showDialog(context, "Gagal mengambil data: $e");
       return;
     }
 
+    // push notification starts
     if (AppConfig.USE_PUSH_NOTIFICATION) {
       final FirebaseMessaging _fcm = FirebaseMessaging.instance;
 
@@ -231,7 +247,7 @@ class _LoginState extends State<Login> {
   }
 
   void closeLoadingDialog(BuildContext context) {
-    Navigator.pop(context); 
+    Navigator.pop(context); // Nutup dialog
   }
 
   String generateNonce([int length = 32]) {
@@ -242,6 +258,7 @@ class _LoginState extends State<Login> {
         .join();
   }
 
+  /// Returns the sha256 hash of [input] in hex notation.
   String sha256ofString(String input) {
     final bytes = utf8.encode(input);
     final digest = sha256.convert(bytes);
@@ -405,7 +422,7 @@ class _LoginState extends State<Login> {
                     TextButton(
                       onPressed: () {},
                       child: Text(
-                        "Maxxi Canvas Ver S.6.0.7-P",
+                        "Maxxi Canvas Ver S.6.0.8-P",
                         style: TextStyle(
                           color: Color(0xffAE0001),
                           fontSize: 14,
@@ -424,3 +441,5 @@ class _LoginState extends State<Login> {
   }
 }
 
+// Ver S.6.0.8-P perbaikan printer lagi
+//perbaikan add customer
